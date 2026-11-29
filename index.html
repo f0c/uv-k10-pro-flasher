@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UV-K10 Pro Flasher — Web Serial 固件烧录工具</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --surface: #171c26;
+      --surface-2: #1e2533;
+      --border: #2a3346;
+      --border-hover: #3d4b66;
+      --text: #e6ecf5;
+      --text-muted: #8b98b0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --err: #ef4444;
+      --err-soft: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* Top bar (inspired by UV Studio) */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      letter-spacing: -0.5px;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand .sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .pill.connected { border-color: rgba(34, 197, 94, 0.4); background: var(--ok-soft); color: #86efac; }
+    .pill.connected .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .pill.busy { border-color: rgba(59, 130, 246, 0.45); background: var(--accent-soft); color: #93c5fd; }
+    .pill.busy .dot { background: var(--accent); animation: pulse 1s infinite; }
+    .pill.error { border-color: rgba(239, 68, 68, 0.45); background: var(--err-soft); color: #fca5a5; }
+    .pill.error .dot { background: var(--err); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .lang-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .lang-btn:hover { border-color: var(--border-hover); }
+
+    /* Main container */
+    main {
+      width: 100%;
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 18px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      flex: 1;
+    }
+
+    .banner {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: var(--err-soft);
+      color: #fecaca;
+      font-size: 13px;
+      display: none;
+    }
+    .banner.show { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 780px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 24px 16px;
+      text-align: center;
+      background: rgba(30, 37, 51, 0.45);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-main {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    input[type="file"] { display: none; }
+
+    /* Metadata table */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .meta-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .meta-item.full { grid-column: 1 / -1; }
+
+    .meta-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .meta-value {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .meta-value.ok { color: #86efac; }
+    .meta-value.warn { color: #fcd34d; }
+    .meta-value.err { color: #fca5a5; }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .step-title { font-size: 13.5px; font-weight: 600; }
+    .step-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .rescue-box {
+      font-size: 12px;
+      color: #fde68a;
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .rescue-box strong { color: #fef3c7; }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s, opacity 0.15s, border-color 0.15s;
+    }
+
+    button.btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--border-hover); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+
+    /* Progress bar */
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #06b6d4);
+      transition: width 0.12s ease;
+    }
+
+    .progress-fill.done {
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+    }
+
+    .progress-fill.err {
+      background: var(--err);
+    }
+
+    /* Resume panel */
+    details.advanced {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+
+    details.advanced summary {
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    .resume-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .resume-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .resume-row input[type="text"],
+    .resume-row input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      width: 115px;
+    }
+
+    /* Console */
+    .console-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .console-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-mini {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .btn-mini:hover { color: var(--text); border-color: var(--border-hover); }
+
+    #console {
+      background: #0a0d12;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      height: 210px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-info { color: #cbd5e1; }
+    .log-ok { color: #4ade80; }
+    .log-warn { color: #fbbf24; }
+    .log-err { color: #f87171; }
+    .log-dim { color: #64748b; }
+
+    footer {
+      text-align: center;
+      padding: 14px 20px 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    footer code {
+      font-family: var(--mono);
+      background: var(--surface-2);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">K10</div>
+      <div>
+        <h1>UV-K10 Pro Web Flasher</h1>
+        <div class="sub" data-i18n="subtitle">基于 Web Serial 的 K10 Pro 本地固件烧录工具（支持 Raw 与官方 Publish 包）</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div id="statusPill" class="pill">
+        <span class="dot"></span>
+        <span id="statusText" data-i18n="status_idle">未连接</span>
+      </div>
+      <button id="langBtn" class="lang-btn" type="button">EN / 中文</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="browserBanner" class="banner"></div>
+
+    <div class="grid-2">
+      <!-- Left: File Selection & Image Info -->
+      <section class="card">
+        <div class="card-title">
+          <span data-i18n="sec_firmware">固件镜像 (.bin)</span>
+          <span style="font-family: var(--mono); font-size: 11px;">0x08002000 · 120 KiB</span>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0" role="button">
+          <div class="dropzone-main" data-i18n="drop_main">点击选择或拖拽 K10 固件文件到此处</div>
+          <div class="dropzone-sub" data-i18n="drop_sub">支持移植版 raw .bin（如 f4hwn.k10-m41.bin）及官方 _publish.bin（自动解密解包）</div>
+          <input id="fileInput" type="file" accept=".bin,application/octet-stream" />
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item full">
+            <div class="meta-label" data-i18n="lbl_file">文件</div>
+            <div id="metaFile" class="meta-value">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label" data-i18n="lbl_format">格式 / 版本</div>
+            <div id="metaFormat" class="meta-value">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label" data-i18n="lbl_size">大小 / 页数</div>
+            <div id="metaSize" class="meta-value">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">SP / Reset 向量</div>
+            <div id="metaVec" class="meta-value">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label" data-i18n="lbl_range">目标 Flash 区间</div>
+            <div id="metaRange" class="meta-value">—</div>
+          </div>
+          <div class="meta-item full">
+            <div class="meta-label">SHA-256 (Raw)</div>
+            <div id="metaHash" class="meta-value">—</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: DFU Guide & Device Info -->
+      <section class="card">
+        <div class="card-title">
+          <span data-i18n="sec_guide">进入刷机模式 (DFU)</span>
+          <span style="font-family: var(--mono); font-size: 11px;">38400 bps · CRC-8408</span>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div>
+              <div class="step-title" data-i18n="s1_t">连接 USB-C 数据线</div>
+              <div class="step-desc" data-i18n="s1_d">确保电台处于关机状态，将 USB-C 线直连电脑。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div>
+              <div class="step-title" data-i18n="s2_t">按住 PTT 键开机</div>
+              <div class="step-desc" data-i18n="s2_d">持续按住左侧 PTT 拨开电源开关，屏幕出现进度条即已进入 Bootloader。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div>
+              <div class="step-title" data-i18n="s3_t">烧录并重启</div>
+              <div class="step-desc" data-i18n="s3_d">仅写入内部 Flash 应用区，不触碰 8 KB Bootloader 与外置校准数据。刷完若停在进度条，关机再开即可。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rescue-box" data-i18n="rescue_tip">
+          <strong>软开关救砖提示：</strong>若当前固件异常导致拨开关不复位，可取下电池并拔掉 USB 等 30 秒 → <strong>先把电源开关拨到 ON</strong> → 按住 PTT → 装上电池 → 插上 USB。
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="meta-label">Bootloader</div>
+            <div id="devBl" class="meta-value">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Device UID</div>
+            <div id="devUid" class="meta-value">—</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Action & Progress Card -->
+    <section class="card">
+      <div class="actions">
+        <button id="btnFlash" class="btn btn-primary" type="button" disabled data-i18n="btn_flash">烧写固件</button>
+        <button id="btnProbe" class="btn btn-secondary" type="button" data-i18n="btn_probe">仅检测设备（只读）</button>
+        <button id="btnAbort" class="btn btn-danger" type="button" disabled data-i18n="btn_abort">中止</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-head">
+          <span id="progressLabel" data-i18n="prog_ready">等待操作</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <details class="advanced">
+        <summary data-i18n="adv_title">高级选项：中断后续写 (Resume)</summary>
+        <div class="resume-row">
+          <label>
+            <input id="chkResume" type="checkbox" />
+            <span data-i18n="adv_enable">跳过握手直接续写</span>
+          </label>
+          <label>
+            X4 (Hex):
+            <input id="inpX4" type="text" placeholder="0x12345678" />
+          </label>
+          <label>
+            <span data-i18n="adv_page">起始页:</span>
+            <input id="inpStartPage" type="number" min="0" max="479" value="0" />
+          </label>
+        </div>
+      </details>
+    </section>
+
+    <!-- Console Card -->
+    <section class="card">
+      <div class="console-header">
+        <div class="card-title" data-i18n="sec_console">控制台日志</div>
+        <div class="console-actions">
+          <button id="btnCopyLog" class="btn-mini" type="button" data-i18n="btn_copy">复制日志</button>
+          <button id="btnClearLog" class="btn-mini" type="button" data-i18n="btn_clear">清空</button>
+        </div>
+      </div>
+      <div id="console" role="log" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer>
+    UV-K10 Pro Web Flasher · 本地浏览器直连，无需上传固件 · 仅适用于 <code>PY32F071 / 0x08002000</code> K10 Pro Bootloader · 推荐使用 Chrome / Edge 桌面版
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // K10 Bootloader Protocol Constants (1:1 from k10_flash.py & fw_unpack_lib.py)
+      // ============================================================
+      const ID_BEACON   = 0x02C0; // Radio -> PC: 16B UID + 16B BL version
+      const ID_HELLO    = 0x02D8; // PC -> Radio: 4B BL version prefix, sent 3x
+      const ID_PAGE     = 0x02C1; // PC -> Radio: x4(u32), page(u16), total(u16), 0(u32), 256B data
+      const ID_PAGE_ACK = 0x02C2; // Radio -> PC: x4(u32), page(u16), err(u16, 0=OK)
+
+      const APP_BASE = 0x08002000;
+      const APP_END  = 0x08020000; // 120 KiB = 122,880 B = 480 pages
+      const PAGE_SIZE = 256;
+
+      const XOR_TBL = new Uint8Array([
+        0x16, 0x6c, 0x14, 0xe6, 0x2e, 0x91, 0x0d, 0x40,
+        0x21, 0x35, 0xd5, 0x40, 0x13, 0x03, 0xe9, 0x80
+      ]);
+
+      const PUBLISH_KEY = hexToBytes(
+        '4722c0525d574894b16060db6fe34c7cd84ad68b30ec25e04cd9007fbfe35405' +
+        'e93a976bb06e0cfbb11ae2c9c15647e9baf142b6675f0f96f7c93c841b26e14e' +
+        '3b6f66e6a06ab0bfc6a5703aba189e271a535b71b1941e18f2d6810222fd5a28' +
+        '91dbba5d64c6fe86839c501c730311d6af30f42c77b27dbb3f29285722d6928b'
+      );
+
+      // ============================================================
+      // i18n
+      // ============================================================
+      const I18N = {
+        zh: {
+          subtitle: '基于 Web Serial 的 K10 Pro 本地固件烧录工具（支持 Raw 与官方 Publish 包）',
+          status_idle: '未连接',
+          status_listening: '监听广播中…',
+          status_flashing: '烧录中…',
+          status_done: '完成',
+          status_error: '出错',
+          sec_firmware: '固件镜像 (.bin)',
+          drop_main: '点击选择或拖拽 K10 固件文件到此处',
+          drop_sub: '支持移植版 raw .bin（如 f4hwn.k10-m41.bin）及官方 _publish.bin（自动解密解包）',
+          lbl_file: '文件',
+          lbl_format: '格式 / 版本',
+          lbl_size: '大小 / 页数',
+          lbl_range: '目标 Flash 区间',
+          sec_guide: '进入刷机模式 (DFU)',
+          s1_t: '连接 USB-C 数据线',
+          s1_d: '确保电台处于关机状态，将 USB-C 线直连电脑。',
+          s2_t: '按住 PTT 键开机',
+          s2_d: '持续按住左侧 PTT 拨开电源开关，屏幕出现进度条即已进入 Bootloader。',
+          s3_t: '烧录并重启',
+          s3_d: '仅写入内部 Flash 应用区，不触碰 8 KB Bootloader 与外置校准数据。刷完若停在进度条，关机再开即可。',
+          rescue_tip: '<strong>软开关救砖提示：</strong>若当前固件异常导致拨开关不复位，可取下电池并拔掉 USB 等 30 秒 → <strong>先把电源开关拨到 ON</strong> → 按住 PTT → 装上电池 → 插上 USB。',
+          btn_flash: '烧写固件',
+          btn_probe: '仅检测设备（只读）',
+          btn_abort: '中止',
+          prog_ready: '等待操作',
+          adv_title: '高级选项：中断后续写 (Resume)',
+          adv_enable: '跳过握手直接续写',
+          adv_page: '起始页:',
+          sec_console: '控制台日志',
+          btn_copy: '复制日志',
+          btn_clear: '清空',
+          no_webserial: '当前浏览器不支持 Web Serial API。请使用桌面版 Chrome / Edge / Opera 打开本页面（若通过 file:// 打开受限，可用 python3 -m http.server 启动本地服务访问）。'
+        },
+        en: {
+          subtitle: 'Local Web Serial firmware flasher for UV-K10 Pro (Raw & Official Publish .bin)',
+          status_idle: 'Disconnected',
+          status_listening: 'Listening…',
+          status_flashing: 'Flashing…',
+          status_done: 'Done',
+          status_error: 'Error',
+          sec_firmware: 'Firmware Image (.bin)',
+          drop_main: 'Click to select or drag & drop K10 firmware here',
+          drop_sub: 'Supports ported raw .bin (e.g. f4hwn.k10-m41.bin) & official _publish.bin (auto-unpack)',
+          lbl_file: 'File',
+          lbl_format: 'Format / Version',
+          lbl_size: 'Size / Pages',
+          lbl_range: 'Target Flash Range',
+          sec_guide: 'Enter DFU Mode',
+          s1_t: 'Connect USB-C Cable',
+          s1_d: 'Keep the radio powered off and connect USB-C directly to your computer.',
+          s2_t: 'Hold PTT and Power On',
+          s2_d: 'Hold the left PTT key while switching power on until the progress bar appears.',
+          s3_t: 'Flash & Reboot',
+          s3_d: 'Writes internal app Flash only; the 8 KB bootloader and external calibration stay untouched. Power-cycle if it stays on the bar.',
+          rescue_tip: '<strong>Soft-power rescue:</strong> If a bad firmware ignores the power switch, remove battery & USB for 30s → <strong>turn power switch ON first</strong> → hold PTT → insert battery → plug USB.',
+          btn_flash: 'Flash Firmware',
+          btn_probe: 'Probe Device (Read-only)',
+          btn_abort: 'Abort',
+          prog_ready: 'Ready',
+          adv_title: 'Advanced: Resume Interrupted Flash',
+          adv_enable: 'Skip handshake and resume',
+          adv_page: 'Start page:',
+          sec_console: 'Console Log',
+          btn_copy: 'Copy Log',
+          btn_clear: 'Clear',
+          no_webserial: 'Web Serial API is not supported in this browser. Please use desktop Chrome, Edge, or Opera (serve via localhost if file:// is restricted).'
+        }
+      };
+
+      let lang = 'zh';
+
+      function applyLang() {
+        const dict = I18N[lang];
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          if (!dict[k]) return;
+          if (k === 'rescue_tip') el.innerHTML = dict[k];
+          else el.textContent = dict[k];
+        });
+        if (!('serial' in navigator)) {
+          els.browserBanner.textContent = dict.no_webserial;
+        }
+      }
+
+      // ============================================================
+      // Helpers & Crypto / CRC
+      // ============================================================
+      function hexToBytes(hex) {
+        const out = new Uint8Array(hex.length / 2);
+        for (let i = 0; i < out.length; i++) {
+          out[i] = parseInt(hex.substr(i * 2, 2), 16);
+        }
+        return out;
+      }
+
+      function bytesToHex(arr) {
+        return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function u16LE(buf, off) {
+        return buf[off] | (buf[off + 1] << 8);
+      }
+
+      function u32LE(buf, off) {
+        return (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0;
+      }
+
+      function hex32(v) {
+        return '0x' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      }
+
+      function xor16(data) {
+        const out = new Uint8Array(data.length);
+        for (let i = 0; i < data.length; i++) {
+          out[i] = data[i] ^ XOR_TBL[i & 15];
+        }
+        return out;
+      }
+
+      // K10 bootloader CRC-16: poly 0x8408 reflected, init 0xFFFF, inverted
+      function crc16_8408(data) {
+        let c = 0xFFFF;
+        for (let i = 0; i < data.length; i++) {
+          c ^= data[i];
+          for (let b = 0; b < 8; b++) {
+            c = (c & 1) ? ((c >>> 1) ^ 0x8408) : (c >>> 1);
+          }
+        }
+        return (~c) & 0xFFFF;
+      }
+
+      // Publish package CRC-16/XMODEM: poly 0x1021, init 0x0000
+      function crc16_xmodem(data) {
+        let c = 0;
+        for (let i = 0; i < data.length; i++) {
+          c ^= (data[i] << 8);
+          for (let b = 0; b < 8; b++) {
+            c = (c & 0x8000) ? (((c << 1) ^ 0x1021) & 0xFFFF) : ((c << 1) & 0xFFFF);
+          }
+        }
+        return c;
+      }
+
+      function makePacket(payload) {
+        let p = payload;
+        if (p.length % 2 !== 0) {
+          p = new Uint8Array(payload.length + 1);
+          p.set(payload);
+        }
+        const crc = crc16_8408(p);
+        const body = new Uint8Array(p.length + 2);
+        body.set(p, 0);
+        body[p.length] = crc & 0xFF;
+        body[p.length + 1] = (crc >>> 8) & 0xFF;
+
+        const enc = xor16(body);
+        const frame = new Uint8Array(4 + enc.length + 2);
+        frame[0] = 0xAB;
+        frame[1] = 0xCD;
+        frame[2] = p.length & 0xFF;
+        frame[3] = (p.length >>> 8) & 0xFF;
+        frame.set(enc, 4);
+        frame[4 + enc.length] = 0xDC;
+        frame[5 + enc.length] = 0xBA;
+        return frame;
+      }
+
+      // Streaming frame parser
+      class FrameBuffer {
+        constructor() {
+          this.buf = new Uint8Array(0);
+        }
+        push(chunk) {
+          const next = new Uint8Array(this.buf.length + chunk.length);
+          next.set(this.buf, 0);
+          next.set(chunk, this.buf.length);
+          this.buf = next;
+        }
+        clear() {
+          this.buf = new Uint8Array(0);
+        }
+        fetch() {
+          while (true) {
+            let idx = -1;
+            for (let i = 0; i < this.buf.length - 1; i++) {
+              if (this.buf[i] === 0xAB && this.buf[i + 1] === 0xCD) {
+                idx = i;
+                break;
+              }
+            }
+            if (idx < 0) {
+              if (this.buf.length > 1) {
+                this.buf = this.buf.slice(this.buf.length - 1);
+              }
+              return null;
+            }
+            if (this.buf.length < idx + 4) return null;
+            const n = u16LE(this.buf, idx + 2);
+            if (n > 1024) {
+              // Invalid length, resync past 0xAB 0xCD
+              this.buf = this.buf.slice(idx + 2);
+              continue;
+            }
+            if (this.buf.length < idx + 8 + n) return null;
+            if (this.buf[idx + 6 + n] !== 0xDC || this.buf[idx + 7 + n] !== 0xBA) {
+              this.buf = this.buf.slice(idx + 2);
+              continue;
+            }
+            const enc = this.buf.slice(idx + 4, idx + 6 + n);
+            this.buf = this.buf.slice(idx + 8 + n);
+            const dec = xor16(enc);
+            return dec.slice(0, n);
+          }
+        }
+      }
+
+      async function sha256Hex(bytes) {
+        if (window.crypto && window.crypto.subtle) {
+          const digest = await crypto.subtle.digest('SHA-256', bytes);
+          return bytesToHex(new Uint8Array(digest));
+        }
+        return '(仅在 HTTPS / localhost 下计算 SHA-256)';
+      }
+
+      function detectAsciiTag(bytes) {
+        // Search for "K10 Edition M..." inside raw firmware
+        const str = new TextDecoder('latin1').decode(bytes);
+        const m = str.match(/K10 Edition [A-Za-z0-9._-]+/);
+        return m ? m[0] : null;
+      }
+
+      // ============================================================
+      // DOM & State
+      // ============================================================
+      const els = {
+        browserBanner: document.getElementById('browserBanner'),
+        statusPill: document.getElementById('statusPill'),
+        statusText: document.getElementById('statusText'),
+        langBtn: document.getElementById('langBtn'),
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('fileInput'),
+        metaFile: document.getElementById('metaFile'),
+        metaFormat: document.getElementById('metaFormat'),
+        metaSize: document.getElementById('metaSize'),
+        metaVec: document.getElementById('metaVec'),
+        metaRange: document.getElementById('metaRange'),
+        metaHash: document.getElementById('metaHash'),
+        devBl: document.getElementById('devBl'),
+        devUid: document.getElementById('devUid'),
+        btnFlash: document.getElementById('btnFlash'),
+        btnProbe: document.getElementById('btnProbe'),
+        btnAbort: document.getElementById('btnAbort'),
+        progressLabel: document.getElementById('progressLabel'),
+        progressPct: document.getElementById('progressPct'),
+        progressFill: document.getElementById('progressFill'),
+        chkResume: document.getElementById('chkResume'),
+        inpX4: document.getElementById('inpX4'),
+        inpStartPage: document.getElementById('inpStartPage'),
+        console: document.getElementById('console'),
+        btnCopyLog: document.getElementById('btnCopyLog'),
+        btnClearLog: document.getElementById('btnClearLog')
+      };
+
+      let firmwareImage = null; // Uint8Array (raw)
+      let busy = false;
+      let abortRequested = false;
+      let activePort = null;
+      let activeReader = null;
+      let activeWriter = null;
+
+      function log(msg, level = 'info') {
+        const now = new Date();
+        const ts = now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+        const line = document.createElement('div');
+        line.className = 'log-' + level;
+        line.textContent = `[${ts}] ${msg}`;
+        els.console.appendChild(line);
+        els.console.scrollTop = els.console.scrollHeight;
+      }
+
+      function setStatus(state, text) {
+        els.statusPill.className = 'pill' + (state ? ' ' + state : '');
+        els.statusText.textContent = text;
+      }
+
+      function setProgress(pct, label, mode = '') {
+        const clamped = Math.max(0, Math.min(100, pct));
+        els.progressFill.style.width = clamped.toFixed(1) + '%';
+        els.progressFill.className = 'progress-fill' + (mode ? ' ' + mode : '');
+        els.progressPct.textContent = Math.round(clamped) + '%';
+        if (label !== undefined) els.progressLabel.textContent = label;
+      }
+
+      function updateButtons() {
+        const serialOk = 'serial' in navigator;
+        els.btnFlash.disabled = !serialOk || busy || !firmwareImage;
+        els.btnProbe.disabled = !serialOk || busy;
+        els.btnAbort.disabled = !busy;
+      }
+
+      // ============================================================
+      // Firmware Parser & Validator
+      // ============================================================
+      async function handleFile(file) {
+        if (!file) return;
+        firmwareImage = null;
+        els.metaFile.textContent = `${file.name} (${file.size.toLocaleString()} B)`;
+        els.metaFormat.className = 'meta-value';
+        els.metaVec.className = 'meta-value';
+        els.metaRange.className = 'meta-value';
+
+        const rawBuf = new Uint8Array(await file.arrayBuffer());
+        if (rawBuf.length < 256) {
+          els.metaFormat.textContent = '文件过小，不是有效固件';
+          els.metaFormat.className = 'meta-value err';
+          log(`文件过小 (${rawBuf.length} B)，拒绝加载。`, 'err');
+          updateButtons();
+          return;
+        }
+
+        let img = null;
+        let formatLabel = '';
+
+        const sp0 = u32LE(rawBuf, 0);
+        const rv0 = u32LE(rawBuf, 4);
+
+        if ((sp0 & 0xFFF00000) === 0x20000000 && (rv0 & 0xFFF00000) === 0x08000000) {
+          img = rawBuf;
+          const tag = detectAsciiTag(img);
+          formatLabel = tag ? `Raw 镜像 (${tag})` : 'Raw 镜像';
+        } else {
+          // Try official _publish.bin unpack
+          if (rawBuf.length <= 0x2012) {
+            els.metaFormat.textContent = '未知格式（非 Raw 亦非合法 Publish 包）';
+            els.metaFormat.className = 'meta-value err';
+            log('无法识别固件格式：向量表不合法且长度不足以解包 Publish。', 'err');
+            updateButtons();
+            return;
+          }
+          const body = rawBuf.subarray(0, rawBuf.length - 2);
+          const expectedCrc = u16LE(rawBuf, rawBuf.length - 2);
+          const actualCrc = crc16_xmodem(body);
+          if (actualCrc !== expectedCrc) {
+            els.metaFormat.textContent = `Publish CRC 校验失败 (0x${actualCrc.toString(16)} != 0x${expectedCrc.toString(16)})`;
+            els.metaFormat.className = 'meta-value err';
+            log(`Publish 包 CRC16-XMODEM 不匹配，拒绝加载。`, 'err');
+            updateButtons();
+            return;
+          }
+          const dec = new Uint8Array(body.length);
+          for (let i = 0; i < body.length; i++) {
+            dec[i] = body[i] ^ PUBLISH_KEY[i & 127];
+          }
+          const verSlice = dec.subarray(0x2000, 0x2010);
+          let verEnd = verSlice.indexOf(0);
+          if (verEnd < 0) verEnd = verSlice.length;
+          const verStr = new TextDecoder('latin1').decode(verSlice.subarray(0, verEnd)).trim();
+
+          img = new Uint8Array(dec.length - 16);
+          img.set(dec.subarray(0, 0x2000), 0);
+          img.set(dec.subarray(0x2010), 0x2000);
+          formatLabel = `官方 Publish 已解包 (${verStr || 'unknown'})`;
+        }
+
+        const sp = u32LE(img, 0);
+        const rv = u32LE(img, 4);
+        const pages = Math.ceil(img.length / PAGE_SIZE);
+        const endAddr = APP_BASE + pages * PAGE_SIZE;
+
+        els.metaFormat.textContent = formatLabel;
+        els.metaSize.textContent = `${img.length.toLocaleString()} B (${pages} / 480 页)`;
+        els.metaVec.textContent = `SP ${hex32(sp)} / RV ${hex32(rv)}`;
+        els.metaRange.textContent = `${hex32(APP_BASE)} – ${hex32(endAddr - 1)}`;
+
+        // Strict K10 bounds check (same as k10_flash.py)
+        const spOk = (sp & 0xFFF00000) === 0x20000000;
+        const rvOk = rv >= APP_BASE && rv < APP_END;
+        const sizeOk = endAddr <= APP_END;
+
+        if (!spOk || !rvOk || !sizeOk) {
+          els.metaVec.className = 'meta-value err';
+          els.metaRange.className = 'meta-value err';
+          els.metaHash.textContent = '—';
+          log(`镜像地址或体积越界：SP=${hex32(sp)}, Reset=${hex32(rv)}, Pages=${pages}。请确认这是 K10 Pro 固件而非 K1/K5 固件！`, 'err');
+          updateButtons();
+          return;
+        }
+
+        // Extra warning if Reset Vector looks like K1/K5 (0x08002800+) with small vector table
+        if (rv >= 0x08002800 && rv < 0x08003000) {
+          els.metaVec.className = 'meta-value warn';
+          log(`提示：Reset 向量 ${hex32(rv)} >= 0x08002800，请确认不是 UV-K1 / UV-K5 固件。`, 'warn');
+        } else {
+          els.metaVec.className = 'meta-value ok';
+        }
+        els.metaRange.className = 'meta-value ok';
+        els.metaFormat.className = 'meta-value ok';
+
+        firmwareImage = img;
+        els.metaHash.textContent = await sha256Hex(img);
+        log(`已加载固件：${file.name} | ${formatLabel} | ${img.length} B (${pages} 页) | Reset ${hex32(rv)}`, 'ok');
+        updateButtons();
+      }
+
+      // ============================================================
+      // Serial Transport with Timeout Reader
+      // ============================================================
+      async function closeSerial() {
+        try {
+          if (activeReader) {
+            await activeReader.cancel().catch(() => {});
+            activeReader.releaseLock();
+          }
+        } catch (_) {}
+        try {
+          if (activeWriter) {
+            activeWriter.releaseLock();
+          }
+        } catch (_) {}
+        try {
+          if (activePort) {
+            await activePort.close().catch(() => {});
+          }
+        } catch (_) {}
+        activeReader = null;
+        activeWriter = null;
+        activePort = null;
+      }
+
+      async function readChunkWithTimeout(reader, ms) {
+        let timer = null;
+        try {
+          const res = await Promise.race([
+            reader.read(),
+            new Promise(resolve => {
+              timer = setTimeout(() => resolve({ timeout: true }), ms);
+            })
+          ]);
+          return res;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      async function nextPacket(frameBuf, reader, deadlineMs) {
+        while (!abortRequested) {
+          const p = frameBuf.fetch();
+          if (p) return p;
+          const remain = deadlineMs - performance.now();
+          if (remain <= 0) return null;
+          const res = await readChunkWithTimeout(reader, Math.min(remain, 80));
+          if (res.timeout) continue;
+          if (res.done) throw new Error('串口已断开');
+          if (res.value && res.value.length > 0) {
+            frameBuf.push(res.value);
+          }
+        }
+        throw new Error('用户中止操作');
+      }
+
+      async function writeBytes(writer, bytes) {
+        await writer.write(bytes);
+      }
+
+      // ============================================================
+      // Main Flash / Probe Workflow
+      // ============================================================
+      async function runSession(doFlash) {
+        if (busy) return;
+        busy = true;
+        abortRequested = false;
+        updateButtons();
+        setProgress(0, doFlash ? '选择串口…' : '选择串口（只读检测）…');
+        setStatus('busy', I18N[lang].status_listening);
+
+        const isResume = doFlash && els.chkResume.checked;
+        let resumeX4 = 0;
+        let startPage = 0;
+
+        if (isResume) {
+          resumeX4 = parseInt(els.inpX4.value.trim(), 16) >>> 0;
+          startPage = Math.max(0, parseInt(els.inpStartPage.value, 10) || 0);
+          if (!resumeX4) {
+            log('续写模式需要填写有效的十六进制 X4 时间戳。', 'err');
+            busy = false;
+            setStatus('error', I18N[lang].status_error);
+            updateButtons();
+            return;
+          }
+        }
+
+        try {
+          const port = await navigator.serial.requestPort();
+          activePort = port;
+          await port.open({ baudRate: 38400 });
+          log('串口已打开 (38400 bps, 8N1)。', 'info');
+
+          activeReader = port.readable.getReader();
+          activeWriter = port.writable.getWriter();
+          const frameBuf = new FrameBuffer();
+
+          let uidHex = '';
+          let blVer = '';
+
+          if (!isResume) {
+            log('正在等待 K10 Bootloader 广播 (0x02C0)… 请确认电台已按住 PTT 开机并停在进度条界面。', 'info');
+            setProgress(5, '等待 Bootloader 广播…');
+
+            let good = 0;
+            let lastTs = 0;
+            const waitDeadline = performance.now() + 25000;
+
+            while (good < 5) {
+              const p = await nextPacket(frameBuf, activeReader, waitDeadline);
+              if (!p) {
+                throw new Error('25 秒内未收到 Bootloader 广播：请确认已按住 PTT 开机、屏幕显示进度条且选对了串口。');
+              }
+              if (p.length < 36 || u16LE(p, 0) !== ID_BEACON) continue;
+
+              const now = performance.now();
+              const dt = now - lastTs; // ms
+              lastTs = now;
+              // k10_flash.py: 2 <= dt_10ms <= 100 => 20ms .. 1000ms
+              good = (dt >= 20 && dt <= 1000) ? (good + 1) : 0;
+
+              uidHex = bytesToHex(p.subarray(4, 20));
+              const verRaw = p.subarray(20, 36);
+              let z = verRaw.indexOf(0);
+              if (z < 0) z = verRaw.length;
+              blVer = new TextDecoder('latin1').decode(verRaw.subarray(0, z));
+            }
+
+            els.devUid.textContent = uidHex;
+            els.devBl.textContent = blVer || 'unknown';
+            setStatus('connected', `BL ${blVer}`);
+            log(`检测到设备！UID=${uidHex} | Bootloader=${blVer}`, 'ok');
+
+            if (!doFlash) {
+              setProgress(100, `检测完成 · BL ${blVer}`, 'done');
+              log('只读检测完成：未向电台发送任何数据。', 'ok');
+              return;
+            }
+
+            // Handshake: send ID_HELLO (0x02D8) 3 times synchronized to beacons
+            setStatus('busy', I18N[lang].status_flashing);
+            setProgress(10, '正在握手 (0x02D8)…');
+            const helloPayload = new Uint8Array(8);
+            helloPayload[0] = ID_HELLO & 0xFF;
+            helloPayload[1] = (ID_HELLO >>> 8) & 0xFF;
+            helloPayload[2] = 4;
+            helloPayload[3] = 0;
+            const blBytes = new TextEncoder().encode(blVer.slice(0, 4));
+            helloPayload.set(blBytes.subarray(0, 4), 4);
+            const helloFrame = makePacket(helloPayload);
+
+            let sent = 0;
+            const hsDeadline = performance.now() + 8000;
+            while (sent < 3) {
+              const p = await nextPacket(frameBuf, activeReader, hsDeadline);
+              if (!p) throw new Error('握手超时：未收到后续广播包。');
+              if (p.length >= 4 && u16LE(p, 0) === ID_BEACON) {
+                await writeBytes(activeWriter, helloFrame);
+                sent++;
+              }
+            }
+            log('握手完成，开始逐页烧录内部 Flash…', 'ok');
+          } else {
+            setStatus('busy', I18N[lang].status_flashing);
+            log(`续写模式：X4=${hex32(resumeX4)}，从第 ${startPage} 页开始写入…`, 'warn');
+          }
+
+          // Page programming loop
+          const pages = Math.ceil(firmwareImage.length / PAGE_SIZE);
+          const x4 = isResume ? resumeX4 : ((Math.floor(Date.now() / 10)) >>> 0);
+          els.inpX4.value = hex32(x4);
+
+          const tStart = performance.now();
+
+          for (let page = startPage; page < pages; page++) {
+            if (abortRequested) throw new Error('用户中止操作');
+
+            const msg = new Uint8Array(16 + PAGE_SIZE);
+            const dv = new DataView(msg.buffer);
+            dv.setUint16(0, ID_PAGE, true);
+            dv.setUint16(2, 268, true);
+            dv.setUint32(4, x4, true);
+            dv.setUint16(8, page, true);
+            dv.setUint16(10, pages, true);
+            dv.setUint32(12, 0, true);
+
+            const sliceStart = page * PAGE_SIZE;
+            const sliceEnd = Math.min(sliceStart + PAGE_SIZE, firmwareImage.length);
+            msg.set(firmwareImage.subarray(sliceStart, sliceEnd), 16);
+
+            const pkt = makePacket(msg);
+            let pageOk = false;
+
+            for (let attempt = 1; attempt <= 5; attempt++) {
+              await writeBytes(activeWriter, pkt);
+              const ackDeadline = performance.now() + 2000;
+              let gotAck = false;
+
+              while (performance.now() < ackDeadline) {
+                const p = await nextPacket(frameBuf, activeReader, ackDeadline);
+                if (!p) break;
+                if (p.length >= 12 && u16LE(p, 0) === ID_PAGE_ACK) {
+                  const pidx = u16LE(p, 8);
+                  const err = u16LE(p, 10);
+                  if (pidx === page) {
+                    gotAck = true;
+                    pageOk = (err === 0);
+                    break;
+                  }
+                }
+              }
+
+              if (pageOk) break;
+              log(`第 ${page}/${pages} 页${gotAck ? '返回错误' : '应答超时'}，重试 ${attempt}/5…`, 'warn');
+            }
+
+            if (!pageOk) {
+              els.inpStartPage.value = String(page);
+              throw new Error(`第 ${page} 页写入失败。Bootloader 未受影响，可使用续写(X4=${hex32(x4)}, 页=${page})或重新进入 DFU 刷写。`);
+            }
+
+            const pct = 10 + ((page + 1) / pages) * 90;
+            setProgress(pct, `写入中 ${page + 1} / ${pages} 页`);
+
+            if (page === 0 || (page + 1) % 32 === 0 || page === pages - 1) {
+              log(`已写入 ${page + 1} / ${pages} 页 (${Math.round(((page + 1) / pages) * 100)}%)`, 'dim');
+            }
+          }
+
+          const elapsed = ((performance.now() - tStart) / 1000).toFixed(1);
+          setProgress(100, `烧录完成 (${pages} 页 · ${elapsed}s)`, 'done');
+          setStatus('connected', I18N[lang].status_done);
+          log(`烧录完成！共写入 ${pages} 页，耗时 ${elapsed}s。若电台停留在进度条界面，请关闭电源再重新开机。`, 'ok');
+        } catch (err) {
+          const msg = err && err.message ? err.message : String(err);
+          if (err && err.name === 'NotFoundError') {
+            log('已取消选择串口。', 'dim');
+            setStatus('', I18N[lang].status_idle);
+            setProgress(0, I18N[lang].prog_ready);
+          } else {
+            log(`错误：${msg}`, 'err');
+            setStatus('error', I18N[lang].status_error);
+            setProgress(parseFloat(els.progressFill.style.width) || 0, '操作失败', 'err');
+          }
+        } finally {
+          await closeSerial();
+          busy = false;
+          abortRequested = false;
+          updateButtons();
+        }
+      }
+
+      // ============================================================
+      // Event Listeners
+      // ============================================================
+      els.dropzone.addEventListener('click', () => els.fileInput.click());
+      els.dropzone.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          els.fileInput.click();
+        }
+      });
+
+      els.fileInput.addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      });
+
+      els.dropzone.addEventListener('dragover', e => {
+        e.preventDefault();
+        els.dropzone.classList.add('dragover');
+      });
+      els.dropzone.addEventListener('dragleave', () => {
+        els.dropzone.classList.remove('dragover');
+      });
+      els.dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        els.dropzone.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      els.btnFlash.addEventListener('click', () => runSession(true));
+      els.btnProbe.addEventListener('click', () => runSession(false));
+      els.btnAbort.addEventListener('click', () => {
+        abortRequested = true;
+        log('正在中止…', 'warn');
+        closeSerial();
+      });
+
+      els.btnClearLog.addEventListener('click', () => {
+        els.console.innerHTML = '';
+      });
+
+      els.btnCopyLog.addEventListener('click', async () => {
+        const text = els.console.innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+          log('日志已复制到剪贴板。', 'dim');
+        } catch (_) {
+          log('复制失败，请手动选中复制。', 'warn');
+        }
+      });
+
+      els.langBtn.addEventListener('click', () => {
+        lang = (lang === 'zh') ? 'en' : 'zh';
+        applyLang();
+      });
+
+      // Init
+      if (!('serial' in navigator)) {
+        els.browserBanner.classList.add('show');
+      }
+      applyLang();
+      updateButtons();
+      log('UV-K10 Pro Web Flasher 已就绪。请选择 .bin 固件文件或直接点击“仅检测设备”。', 'info');
+    })();
+  </script>
+</body>
+</html>
