@@ -1082,9 +1082,17 @@
       }
 
       // ============================================================
-      // Serial Transport with Timeout Reader
+      // Serial Transport (Single Continuous Reader Loop + DTR/RTS)
       // ============================================================
+      let activeSession = null;
+
       async function closeSerial() {
+        const s = activeSession;
+        activeSession = null;
+        if (s) {
+          s.closed = true;
+          s.wake();
+        }
         try {
           if (activeReader) {
             await activeReader.cancel().catch(() => {});
@@ -1106,33 +1114,72 @@
         activePort = null;
       }
 
-      async function readChunkWithTimeout(reader, ms) {
-        let timer = null;
-        try {
-          const res = await Promise.race([
-            reader.read(),
-            new Promise(resolve => {
-              timer = setTimeout(() => resolve({ timeout: true }), ms);
-            })
-          ]);
-          return res;
-        } finally {
-          if (timer) clearTimeout(timer);
-        }
+      function startReadPump(reader, frameBuf) {
+        const session = {
+          closed: false,
+          rxBytes: 0,
+          firstSampleHex: '',
+          error: null,
+          waiter: null,
+          wake() {
+            if (this.waiter) {
+              const fn = this.waiter;
+              this.waiter = null;
+              fn();
+            }
+          }
+        };
+        activeSession = session;
+
+        (async () => {
+          try {
+            while (!session.closed) {
+              const { value, done } = await reader.read();
+              if (done) {
+                session.closed = true;
+                session.wake();
+                break;
+              }
+              if (value && value.length > 0) {
+                if (session.rxBytes === 0) {
+                  session.firstSampleHex = bytesToHex(value.subarray(0, 24));
+                }
+                session.rxBytes += value.length;
+                frameBuf.push(value);
+                session.wake();
+              }
+            }
+          } catch (e) {
+            if (!session.closed && !abortRequested) {
+              session.error = e;
+            }
+            session.closed = true;
+            session.wake();
+          }
+        })();
+
+        return session;
       }
 
-      async function nextPacket(frameBuf, reader, deadlineMs) {
+      async function nextPacket(frameBuf, session, deadlineMs) {
         while (!abortRequested) {
           const p = frameBuf.fetch();
           if (p) return p;
+          if (session.error) throw new Error('串口读取错误：' + (session.error.message || session.error));
+          if (session.closed) throw new Error('串口已断开');
           const remain = deadlineMs - performance.now();
           if (remain <= 0) return null;
-          const res = await readChunkWithTimeout(reader, Math.min(remain, 80));
-          if (res.timeout) continue;
-          if (res.done) throw new Error('串口已断开');
-          if (res.value && res.value.length > 0) {
-            frameBuf.push(res.value);
-          }
+          await new Promise(resolve => {
+            const t = setTimeout(() => {
+              if (session.waiter === done) session.waiter = null;
+              resolve();
+            }, Math.min(remain, 200));
+            const done = () => {
+              clearTimeout(t);
+              resolve();
+            };
+            session.waiter = done;
+          });
         }
         throw new Error('用户中止操作');
       }
@@ -1172,11 +1219,16 @@
           const port = await navigator.serial.requestPort();
           activePort = port;
           await port.open({ baudRate: 38400 });
-          log('串口已打开 (38400 bps, 8N1)。', 'info');
+          // PY32 USB CDC ACM requires DTR asserted (pyserial sets DTR/RTS automatically)
+          try {
+            await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+          } catch (_) {}
+          log('串口已打开 (38400 bps, 8N1, DTR/RTS=ON)。', 'info');
 
           activeReader = port.readable.getReader();
           activeWriter = port.writable.getWriter();
           const frameBuf = new FrameBuffer();
+          const session = startReadPump(activeReader, frameBuf);
 
           let uidHex = '';
           let blVer = '';
@@ -1190,17 +1242,28 @@
             const waitDeadline = performance.now() + 25000;
 
             while (good < 5) {
-              const p = await nextPacket(frameBuf, activeReader, waitDeadline);
+              const p = await nextPacket(frameBuf, session, waitDeadline);
               if (!p) {
-                throw new Error('25 秒内未收到 Bootloader 广播：请确认已按住 PTT 开机、屏幕显示进度条且选对了串口。');
+                const diag = session.rxBytes > 0
+                  ? `（已收到 ${session.rxBytes} B，前段 hex: ${session.firstSampleHex}）`
+                  : '（期间收到 0 B，请确认电台处于 PTT 开机进度条界面且没有被其他程序占用串口）';
+                throw new Error('25 秒内未收到 Bootloader 广播' + diag);
               }
               if (p.length < 36 || u16LE(p, 0) !== ID_BEACON) continue;
 
               const now = performance.now();
-              const dt = now - lastTs; // ms
-              lastTs = now;
-              // k10_flash.py: 2 <= dt_10ms <= 100 => 20ms .. 1000ms
-              good = (dt >= 20 && dt <= 1000) ? (good + 1) : 0;
+              if (lastTs === 0) {
+                good = 1;
+                lastTs = now;
+              } else {
+                const dt = now - lastTs;
+                if (dt < 15) {
+                  // Coalesced beacon from the same USB packet: ignore without resetting count
+                  continue;
+                }
+                lastTs = now;
+                good = (dt <= 1500) ? (good + 1) : 1;
+              }
 
               uidHex = bytesToHex(p.subarray(4, 20));
               const verRaw = p.subarray(20, 36);
@@ -1235,7 +1298,7 @@
             let sent = 0;
             const hsDeadline = performance.now() + 8000;
             while (sent < 3) {
-              const p = await nextPacket(frameBuf, activeReader, hsDeadline);
+              const p = await nextPacket(frameBuf, session, hsDeadline);
               if (!p) throw new Error('握手超时：未收到后续广播包。');
               if (p.length >= 4 && u16LE(p, 0) === ID_BEACON) {
                 await writeBytes(activeWriter, helloFrame);
@@ -1280,7 +1343,7 @@
               let gotAck = false;
 
               while (performance.now() < ackDeadline) {
-                const p = await nextPacket(frameBuf, activeReader, ackDeadline);
+                const p = await nextPacket(frameBuf, session, ackDeadline);
                 if (!p) break;
                 if (p.length >= 12 && u16LE(p, 0) === ID_PAGE_ACK) {
                   const pidx = u16LE(p, 8);
