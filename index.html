@@ -1158,7 +1158,11 @@
           const dv = new DataView(p.buffer);
           dv.setUint16(0, ID_DB_ERASE, true); dv.setUint16(2, 8, true);
           dv.setUint32(4, base + s * 0x1000, true); dv.setUint32(8, ts, true);
-          const r = await sendAndWait(io, p, 'k5', ID_DB_EREP, 5000);
+          let r = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try { r = await sendAndWait(io, p, 'k5', ID_DB_EREP, 5000); break; }
+            catch (e) { if (attempt === 3 || abortReq) throw e; log(`[槽位 ${slot}] 擦除扇区 ${s} 重试 ${attempt}/3…`, 'warn'); }
+          }
           if (r[4] !== 0) throw new Error(`擦除 0x${(base + s * 0x1000).toString(16)} 失败 (status=${r[4]})`);
           setProgress(progBase + (s / sectors) * (progSpan * 0.2), `槽位 ${slot} 擦除中 (${s + 1}/${sectors})…`);
         }
@@ -1173,7 +1177,11 @@
           dv.setUint16(0, ID_DB_WRITE, true); dv.setUint16(2, 10 + chunk.length, true);
           dv.setUint32(4, imgBase + off, true); dv.setUint16(8, chunk.length, true); dv.setUint32(10, ts, true);
           p.set(chunk, 14);
-          const r = await sendAndWait(io, p, 'k5', ID_DB_WREP, 4000);
+          let r = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try { r = await sendAndWait(io, p, 'k5', ID_DB_WREP, 4000); break; }
+            catch (e) { if (attempt === 3 || abortReq) throw e; log(`[槽位 ${slot}] 写入 0x${(imgBase + off).toString(16)} 重试 ${attempt}/3…`, 'warn'); }
+          }
           if (r[6] !== 0) throw new Error(`写入 0x${(imgBase + off).toString(16)} 失败 (status=${r[6]})`);
           setProgress(progBase + progSpan * (0.2 + 0.72 * (off / img.length)), `槽位 ${slot} 写入中 ${Math.round((off / img.length) * 100)}%`);
         }
@@ -1184,7 +1192,11 @@
         hpdv.setUint16(0, ID_DB_WRITE, true); hpdv.setUint16(2, 74, true);
         hpdv.setUint32(4, base, true); hpdv.setUint16(8, 64, true); hpdv.setUint32(10, ts, true);
         hp.set(hdr, 14);
-        const hr = await sendAndWait(io, hp, 'k5', ID_DB_WREP, 4000);
+        let hr = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try { hr = await sendAndWait(io, hp, 'k5', ID_DB_WREP, 4000); break; }
+          catch (e) { if (attempt === 3 || abortReq) throw e; log(`[槽位 ${slot}] 写入槽位头重试 ${attempt}/3…`, 'warn'); }
+        }
         if (hr[6] !== 0) throw new Error(`写入槽位头失败 (status=${hr[6]})`);
 
         setProgress(progBase + progSpan * 0.95, `槽位 ${slot} 机内校验 CRC-32…`);
