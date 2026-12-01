@@ -426,16 +426,16 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: DUAL-BOOT SLOTS ==================== -->
+    <!-- ==================== TAB 2: MULTI-SLOT FIRMWARE (0..3) ==================== -->
     <section id="panel-dualboot" class="panel">
       <div class="card">
         <p class="hint" data-i18n="db_hint">
-          <strong>正常开机模式（运行新版移植固件）：</strong>将两份固件写入外置 Flash 空闲槽位并校验 CRC-32。完成后，<strong>关机按住 MENU 开机</strong>即可在两套固件间离线双向切换。
+          <strong>正常开机模式（运行 M42+ 移植固件）：</strong>支持将最多 4 套固件写入外置 Flash 槽位（<code>0x160000–0x1DFFFF</code>）并校验 CRC-32，支持在线<strong>一键切换并重启</strong>，或<strong>关机按住 MENU 开机</strong>在槽位 0/1 间离线切换。
         </p>
 
         <div class="slot-card">
           <div class="slot-head">
-            <div class="slot-title"><span data-i18n="slot0_name">槽位 0 · 移植固件</span><span class="slot-addr">0x1A0000</span></div>
+            <div class="slot-title"><span data-i18n="slot0_name">槽位 0 · 移植固件（主槽）</span><span class="slot-addr">0x1A0000</span></div>
             <span id="slot0Badge" class="badge">—</span>
           </div>
           <div class="slot-controls">
@@ -443,6 +443,7 @@
             <input id="slot0Input" type="file" accept=".bin,application/octet-stream" />
             <button id="btnPick0" class="btn btn-secondary" type="button" data-i18n="btn_pick">选择 .bin</button>
             <button id="btnWrite0" class="btn btn-primary" type="button" disabled data-i18n="btn_write0">写入槽 0</button>
+            <button id="btnSwitch0" class="btn btn-secondary" type="button" disabled data-i18n="btn_switch">切换启动</button>
           </div>
         </div>
 
@@ -456,12 +457,41 @@
             <input id="slot1Input" type="file" accept=".bin,application/octet-stream" />
             <button id="btnPick1" class="btn btn-secondary" type="button" data-i18n="btn_pick">选择 .bin</button>
             <button id="btnWrite1" class="btn btn-primary" type="button" disabled data-i18n="btn_write1">写入槽 1</button>
+            <button id="btnSwitch1" class="btn btn-secondary" type="button" disabled data-i18n="btn_switch">切换启动</button>
+          </div>
+        </div>
+
+        <div class="slot-card">
+          <div class="slot-head">
+            <div class="slot-title"><span data-i18n="slot2_name">槽位 2 · 扩展槽 A</span><span class="slot-addr">0x160000</span></div>
+            <span id="slot2Badge" class="badge">—</span>
+          </div>
+          <div class="slot-controls">
+            <div id="slot2File" class="file-label" data-i18n="no_file">未选择文件</div>
+            <input id="slot2Input" type="file" accept=".bin,application/octet-stream" />
+            <button id="btnPick2" class="btn btn-secondary" type="button" data-i18n="btn_pick">选择 .bin</button>
+            <button id="btnWrite2" class="btn btn-primary" type="button" disabled data-i18n="btn_write2">写入槽 2</button>
+            <button id="btnSwitch2" class="btn btn-secondary" type="button" disabled data-i18n="btn_switch">切换启动</button>
+          </div>
+        </div>
+
+        <div class="slot-card">
+          <div class="slot-head">
+            <div class="slot-title"><span data-i18n="slot3_name">槽位 3 · 扩展槽 B</span><span class="slot-addr">0x180000</span></div>
+            <span id="slot3Badge" class="badge">—</span>
+          </div>
+          <div class="slot-controls">
+            <div id="slot3File" class="file-label" data-i18n="no_file">未选择文件</div>
+            <input id="slot3Input" type="file" accept=".bin,application/octet-stream" />
+            <button id="btnPick3" class="btn btn-secondary" type="button" data-i18n="btn_pick">选择 .bin</button>
+            <button id="btnWrite3" class="btn btn-primary" type="button" disabled data-i18n="btn_write3">写入槽 3</button>
+            <button id="btnSwitch3" class="btn btn-secondary" type="button" disabled data-i18n="btn_switch">切换启动</button>
           </div>
         </div>
 
         <div class="actions">
-          <button id="btnDbRefresh" class="btn btn-secondary" type="button" data-i18n="btn_db_refresh">读取槽位状态</button>
-          <button id="btnDbWriteBoth" class="btn btn-primary" type="button" disabled data-i18n="btn_db_both">一键写入双槽</button>
+          <button id="btnDbRefresh" class="btn btn-secondary" type="button" data-i18n="btn_db_refresh">读取全部槽位</button>
+          <button id="btnDbWriteBoth" class="btn btn-primary" type="button" disabled data-i18n="btn_db_both">一键写入已选槽位</button>
           <button id="btnDbAbort" class="btn btn-danger" type="button" disabled data-i18n="btn_abort">中止</button>
         </div>
       </div>
@@ -536,8 +566,12 @@
       const ID_DB_EREP  = 0x07C1;
       const ID_DB_WRITE = 0x07C2;
       const ID_DB_WREP  = 0x07C3;
-      const ID_DB_CHECK = 0x07C4;
-      const ID_DB_CREP  = 0x07C5;
+      const ID_DB_CHECK  = 0x07C4;
+      const ID_DB_CREP   = 0x07C5;
+      const ID_DB_SWITCH = 0x07C6;
+      const ID_DB_SREP   = 0x07C7;
+      const ID_DB_INFO   = 0x07C8;
+      const ID_DB_IREP   = 0x07C9;
 
       // Stock K10 Calibration Read (38400 bps, plain + CRC16-8408, works on Stock & Ported)
       const ID_K10_HELLO = 0x02BC;
@@ -550,7 +584,7 @@
       const PAGE_SIZE = 256;
 
       const DB_MAGIC = 0x4230314B; // "K10B"
-      const DB_SLOT_BASES = [0x1A0000, 0x1C0000];
+      const DB_SLOT_BASES = [0x1A0000, 0x1C0000, 0x160000, 0x180000];
       const DB_IMG_OFFSET = 0x1000;
       const CAL_BASE = 0x020000;
       const CAL_SIZE = 0x1000; // 4 KiB sector
@@ -572,7 +606,7 @@
       // ============================================================
       const I18N = {
         zh: {
-          tab_flash: '烧录固件', tab_dualboot: '双固件切换', tab_cal: '校准备份',
+          tab_flash: '烧录固件', tab_dualboot: '多槽固件', tab_cal: '校准备份',
           st_idle: '未连接', st_busy: '通信中…', st_done: '完成', st_err: '出错',
           flash_hint: '<strong>DFU 刷机模式：</strong>连接 USB-C，关机状态下<strong>按住 PTT 开机</strong>直到屏幕出现进度条，然后选择固件烧录（支持 Raw .bin 与官方 _publish.bin）。',
           drop_main: '点击选择或拖拽 K10 固件 (.bin)',
@@ -582,17 +616,17 @@
           adv_more: '软开关救砖提示与中断续写',
           rescue_tip: '若固件异常导致拨开关不复位：取下电池并拔 USB 等 30 秒 → <strong>先把电源开关拨到 ON</strong> → 按住 PTT → 装电池 → 插 USB。',
           adv_resume: '跳过握手续写', adv_page: '起始页',
-          db_hint: '<strong>正常开机模式（运行新版移植固件）：</strong>将两份固件写入外置 Flash 空闲槽位并校验 CRC-32。完成后，<strong>关机按住 MENU 开机</strong>即可在两套固件间离线双向切换。',
-          slot0_name: '槽位 0 · 移植固件', slot1_name: '槽位 1 · 原厂补丁固件',
-          no_file: '未选择文件', btn_pick: '选择 .bin', btn_write0: '写入槽 0', btn_write1: '写入槽 1',
-          btn_db_refresh: '读取槽位状态', btn_db_both: '一键写入双槽',
+          db_hint: '<strong>正常开机模式（运行 M42+ 移植固件）：</strong>支持将最多 4 套固件写入外置 Flash 槽位（<code>0x160000–0x1DFFFF</code>）并校验 CRC-32，支持在线<strong>一键切换并重启</strong>，或<strong>关机按住 MENU 开机</strong>在槽位 0/1 间离线切换。',
+          slot0_name: '槽位 0 · 移植固件（主槽）', slot1_name: '槽位 1 · 原厂补丁固件', slot2_name: '槽位 2 · 扩展槽 A', slot3_name: '槽位 3 · 扩展槽 B',
+          no_file: '未选择文件', btn_pick: '选择 .bin', btn_write0: '写入槽 0', btn_write1: '写入槽 1', btn_write2: '写入槽 2', btn_write3: '写入槽 3', btn_switch: '切换启动',
+          btn_db_refresh: '读取全部槽位', btn_db_both: '一键写入已选槽位',
           cal_hint: '<strong>正常开机模式（原厂固件与移植固件均支持）：</strong>只读备份外置 Flash <code>0x020000–0x020FFF</code> 完整 4 KiB 出厂校准扇区（静噪、7 频段功率、电池、晶振校准）。',
           btn_cal_read: '读取校准数据', btn_cal_save: '下载备份 (.bin)',
           prog_ready: '就绪', sec_console: '▾ 控制台日志', btn_copy: '复制', btn_clear: '清空',
           no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。'
         },
         en: {
-          tab_flash: 'Flash', tab_dualboot: 'Dual-Boot', tab_cal: 'Calibration',
+          tab_flash: 'Flash', tab_dualboot: 'Slots (0–3)', tab_cal: 'Calibration',
           st_idle: 'Idle', st_busy: 'Working…', st_done: 'Done', st_err: 'Error',
           flash_hint: '<strong>DFU Mode:</strong> Connect USB-C, <strong>hold PTT and power on</strong> until the progress bar appears, then flash (supports raw .bin & official _publish.bin).',
           drop_main: 'Click or drag K10 firmware (.bin)',
@@ -602,10 +636,10 @@
           adv_more: 'Soft-power rescue & Resume',
           rescue_tip: 'If bad firmware ignores the power switch: remove battery & USB for 30s → <strong>switch ON first</strong> → hold PTT → insert battery → plug USB.',
           adv_resume: 'Skip handshake & resume', adv_page: 'Start page',
-          db_hint: '<strong>Normal Mode (running new ported firmware):</strong> Write both images to external Flash slots with CRC-32 check. Then <strong>hold MENU at power-on</strong> to toggle offline.',
-          slot0_name: 'Slot 0 · Ported FW', slot1_name: 'Slot 1 · Stock Patched FW',
-          no_file: 'No file selected', btn_pick: 'Choose .bin', btn_write0: 'Write Slot 0', btn_write1: 'Write Slot 1',
-          btn_db_refresh: 'Read Slot Status', btn_db_both: 'Write Both Slots',
+          db_hint: '<strong>Normal Mode (running M42+ ported firmware):</strong> Write up to 4 firmware images to external Flash slots (<code>0x160000–0x1DFFFF</code>) with CRC-32 verification, switch & boot online, or <strong>hold MENU at power-on</strong> to toggle Slots 0/1 offline.',
+          slot0_name: 'Slot 0 · Ported FW', slot1_name: 'Slot 1 · Stock Patched FW', slot2_name: 'Slot 2 · Extra A', slot3_name: 'Slot 3 · Extra B',
+          no_file: 'No file selected', btn_pick: 'Choose .bin', btn_write0: 'Write Slot 0', btn_write1: 'Write Slot 1', btn_write2: 'Write Slot 2', btn_write3: 'Write Slot 3', btn_switch: 'Switch & Boot',
+          btn_db_refresh: 'Read All Slots', btn_db_both: 'Write Selected Slots',
           cal_hint: '<strong>Normal Mode (works on both Stock & Ported FW):</strong> Read-only backup of the 4 KiB factory calibration sector at <code>0x020000–0x020FFF</code>.',
           btn_cal_read: 'Read Calibration', btn_cal_save: 'Download (.bin)',
           prog_ready: 'Ready', sec_console: '▾ Console Log', btn_copy: 'Copy', btn_clear: 'Clear',
@@ -775,8 +809,12 @@
         metaFile: $('metaFile'), metaFmtSize: $('metaFmtSize'), metaVec: $('metaVec'), metaDev: $('metaDev'),
         btnFlash: $('btnFlash'), btnProbe: $('btnProbe'), btnAbort: $('btnAbort'),
         chkResume: $('chkResume'), inpX4: $('inpX4'), inpStartPage: $('inpStartPage'),
-        slot0Badge: $('slot0Badge'), slot0File: $('slot0File'), slot0Input: $('slot0Input'), btnPick0: $('btnPick0'), btnWrite0: $('btnWrite0'),
-        slot1Badge: $('slot1Badge'), slot1File: $('slot1File'), slot1Input: $('slot1Input'), btnPick1: $('btnPick1'), btnWrite1: $('btnWrite1'),
+        slotBadges: [$('slot0Badge'), $('slot1Badge'), $('slot2Badge'), $('slot3Badge')],
+        slotFiles: [$('slot0File'), $('slot1File'), $('slot2File'), $('slot3File')],
+        slotInputs: [$('slot0Input'), $('slot1Input'), $('slot2Input'), $('slot3Input')],
+        btnPicks: [$('btnPick0'), $('btnPick1'), $('btnPick2'), $('btnPick3')],
+        btnWrites: [$('btnWrite0'), $('btnWrite1'), $('btnWrite2'), $('btnWrite3')],
+        btnSwitches: [$('btnSwitch0'), $('btnSwitch1'), $('btnSwitch2'), $('btnSwitch3')],
         btnDbRefresh: $('btnDbRefresh'), btnDbWriteBoth: $('btnDbWriteBoth'), btnDbAbort: $('btnDbAbort'),
         btnCalRead: $('btnCalRead'), btnCalSave: $('btnCalSave'), calInfo: $('calInfo'),
         calFw: $('calFw'), calBat: $('calBat'), calHash: $('calHash'),
@@ -785,7 +823,8 @@
       };
 
       let flashParsed = null;
-      let slotParsed = [null, null];
+      let slotParsed = [null, null, null, null];
+      let slotValid = [false, false, false, false];
       let calBytes = null;
       let busy = false;
       let abortReq = false;
@@ -818,12 +857,13 @@
         els.btnFlash.disabled = !ok || busy || !flashParsed;
         els.btnProbe.disabled = !ok || busy;
         els.btnAbort.disabled = !busy;
-        els.btnPick0.disabled = busy;
-        els.btnPick1.disabled = busy;
-        els.btnWrite0.disabled = !ok || busy || !slotParsed[0];
-        els.btnWrite1.disabled = !ok || busy || !slotParsed[1];
+        for (let i = 0; i < DB_SLOT_BASES.length; i++) {
+          els.btnPicks[i].disabled = busy;
+          els.btnWrites[i].disabled = !ok || busy || !slotParsed[i];
+          els.btnSwitches[i].disabled = !ok || busy || !slotValid[i];
+        }
         els.btnDbRefresh.disabled = !ok || busy;
-        els.btnDbWriteBoth.disabled = !ok || busy || !(slotParsed[0] && slotParsed[1]);
+        els.btnDbWriteBoth.disabled = !ok || busy || !slotParsed.some(Boolean);
         els.btnDbAbort.disabled = !busy;
         els.btnCalRead.disabled = !ok || busy;
         els.btnCalSave.disabled = busy || !calBytes;
@@ -1038,14 +1078,17 @@
       // ============================================================
       // Action 2: Dual-Boot Slot Status & Write (K5 Protocol)
       // ============================================================
-      function setSlotBadge(slot, st, sz, crc) {
-        const el = slot === 0 ? els.slot0Badge : els.slot1Badge;
+      function setSlotBadge(slot, st, sz, crc, name = '') {
+        const el = els.slotBadges[slot];
+        if (!el) return;
+        slotValid[slot] = (st === 0);
         if (st === 0) {
           el.className = 'badge ok';
-          el.textContent = `有效 · ${sz.toLocaleString()} B · ${hex32(crc).slice(2)}`;
+          const tag = name ? `${name} · ` : '';
+          el.textContent = `${tag}${sz.toLocaleString()} B · ${hex32(crc).slice(2)}`;
         } else {
           el.className = 'badge warn';
-          el.textContent = st === 2 ? '空槽位' : `无效 (err=${st})`;
+          el.textContent = st === 2 ? (lang === 'zh' ? '空槽位' : 'Empty') : `无效 (err=${st})`;
         }
       }
 
@@ -1062,15 +1105,32 @@
         return ts;
       }
 
+      async function dbReadInfo(io, slot) {
+        const p = new Uint8Array(6);
+        const dv = new DataView(p.buffer);
+        dv.setUint16(0, ID_DB_INFO, true); dv.setUint16(2, 2, true);
+        p[4] = slot; p[5] = 0;
+        try {
+          const r = await sendAndWait(io, p, 'k5', ID_DB_IREP, 2000);
+          if (r.length >= 30 && r[1] === 0) {
+            const nRaw = r.subarray(14, 30);
+            const z = nRaw.indexOf(0);
+            return new TextDecoder('latin1').decode(nRaw.subarray(0, z < 0 ? 16 : z)).trim();
+          }
+        } catch (_) {}
+        return '';
+      }
+
       async function dbValidateOne(io, slot) {
+        const name = await dbReadInfo(io, slot);
         const p = new Uint8Array(6);
         const dv = new DataView(p.buffer);
         dv.setUint16(0, ID_DB_CHECK, true); dv.setUint16(2, 2, true);
         p[4] = slot; p[5] = 0;
         const r = await sendAndWait(io, p, 'k5', ID_DB_CREP, 8000);
         const sz = u32LE(r, 0), crc = u32LE(r, 4), st = r[9];
-        setSlotBadge(slot, st, sz, crc);
-        return { st, sz, crc };
+        setSlotBadge(slot, st, sz, crc, name);
+        return { st, sz, crc, name };
       }
 
       async function dbWriteOne(io, ts, slot, parsed, progBase, progSpan) {
@@ -1079,7 +1139,7 @@
         const crc = crc32_ieee(img);
         const sectors = 1 + Math.ceil(img.length / 0x1000);
 
-        // Build 64-byte K10B header
+        // Build 64-byte K10B header (use sanitized filename up to 15 ASCII chars)
         const hdr = new Uint8Array(64);
         const hdv = new DataView(hdr.buffer);
         hdv.setUint32(0, DB_MAGIC, true);
@@ -1088,8 +1148,8 @@
         hdv.setUint32(12, crc, true);
         hdv.setUint32(16, parsed.sp, true);
         hdv.setUint32(20, parsed.rv, true);
-        const label = slot === 0 ? 'F4HWN K10' : 'STOCK APRS';
-        hdr.set(new TextEncoder().encode(label), 24);
+        const baseLabel = (parsed.name || '').replace(/\.bin$/i, '').replace(/[^\x20-\x7E]/g, '').slice(0, 15) || `SLOT ${slot}`;
+        hdr.set(new TextEncoder().encode(baseLabel), 24);
 
         log(`[槽位 ${slot}] 擦除 0x${base.toString(16).toUpperCase()} (${sectors} 扇区)…`, 'info');
         for (let s = 0; s < sectors; s++) {
@@ -1132,10 +1192,39 @@
         if (chk.st !== 0 || chk.sz !== img.length || chk.crc !== crc) {
           throw new Error(`槽位 ${slot} 机内校验失败 (st=${chk.st}, crc=${hex32(chk.crc)})`);
         }
-        log(`[槽位 ${slot}] 写入并校验通过！CRC32=${hex32(crc)}`, 'ok');
+        log(`[槽位 ${slot}] 写入并校验通过！(${baseLabel}, CRC32=${hex32(crc)})`, 'ok');
       }
 
-      async function runDualBoot(slotsToWrite /* [] for status only, [0], [1], or [0,1] */) {
+      async function runSwitchSlot(slot) {
+        if (busy) return;
+        const msg = lang === 'zh'
+          ? `确认将电台内部 Flash 切换并刷写为 槽位 ${slot}？刷写过程中请勿断电！`
+          : `Flash and boot Slot ${slot} into internal MCU memory? Do not power off the radio!`;
+        if (!window.confirm(msg)) return;
+        busy = true; abortReq = false; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(10, `正在连接并切换至槽位 ${slot}…`);
+        try {
+          const io = await openSerial(true);
+          const ts = await k5Handshake(io);
+          const p = new Uint8Array(10);
+          const dv = new DataView(p.buffer);
+          dv.setUint16(0, ID_DB_SWITCH, true); dv.setUint16(2, 6, true);
+          p[4] = slot; p[5] = 0; dv.setUint32(6, ts, true);
+          const r = await sendAndWait(io, p, 'k5', ID_DB_SREP, 8000);
+          if (r[1] !== 0) throw new Error(`槽位 ${slot} 校验未通过或被拒绝 (status=${r[1]})`);
+          setProgress(100, `已触发槽位 ${slot} 刷写与重启，请勿断电！`, 'ok');
+          setStatus('ok', I18N[lang].st_done);
+          log(`已触发槽位 ${slot} 机内 RAM 刷写并重启，请等待电台完成重启。`, 'ok');
+        } catch (e) {
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons();
+        }
+      }
+
+      async function runDualBoot(slotsToWrite /* [] for status only, or array of slot indices 0..3 */) {
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
@@ -1144,20 +1233,20 @@
           const io = await openSerial(true);
           const ts = await k5Handshake(io);
           if (slotsToWrite.length === 0) {
-            setProgress(40, '校验槽位 0…');
-            await dbValidateOne(io, 0);
-            setProgress(80, '校验槽位 1…');
-            await dbValidateOne(io, 1);
-            setProgress(100, '槽位状态已更新', 'ok');
-            log('双槽位状态读取完成。', 'ok');
+            for (let s = 0; s < DB_SLOT_BASES.length; s++) {
+              setProgress(((s + 0.5) / DB_SLOT_BASES.length) * 100, `校验槽位 ${s}…`);
+              await dbValidateOne(io, s);
+            }
+            setProgress(100, '全部 4 个槽位状态已更新', 'ok');
+            log('4 个固件槽位状态读取完成。', 'ok');
           } else {
             const span = 100 / slotsToWrite.length;
             for (let i = 0; i < slotsToWrite.length; i++) {
               const s = slotsToWrite[i];
               await dbWriteOne(io, ts, s, slotParsed[s], i * span, span);
             }
-            setProgress(100, '双固件槽位写入并校验完成', 'ok');
-            log('全部完成！关机后按住 MENU 开机即可切换固件。', 'ok');
+            setProgress(100, `所选 ${slotsToWrite.length} 个槽位写入并校验完成`, 'ok');
+            log('全部完成！可直接点击“切换启动”，或关机按住 MENU 开机在槽位 0/1 间切换。', 'ok');
           }
           setStatus('ok', I18N[lang].st_done);
         } catch (e) {
@@ -1299,7 +1388,7 @@
       async function onSlotFile(slot, file) {
         if (!file) return;
         slotParsed[slot] = null;
-        const lbl = slot === 0 ? els.slot0File : els.slot1File;
+        const lbl = els.slotFiles[slot];
         try {
           const parsed = parseK10Image(file, new Uint8Array(await file.arrayBuffer()));
           slotParsed[slot] = parsed;
@@ -1326,13 +1415,17 @@
       els.btnAbort.addEventListener('click', doAbort);
       els.btnDbAbort.addEventListener('click', doAbort);
 
-      els.btnPick0.addEventListener('click', () => els.slot0Input.click());
-      els.btnPick1.addEventListener('click', () => els.slot1Input.click());
-      els.slot0Input.addEventListener('change', e => onSlotFile(0, e.target.files[0]));
-      els.slot1Input.addEventListener('change', e => onSlotFile(1, e.target.files[0]));
-      els.btnWrite0.addEventListener('click', () => runDualBoot([0]));
-      els.btnWrite1.addEventListener('click', () => runDualBoot([1]));
-      els.btnDbWriteBoth.addEventListener('click', () => runDualBoot([0, 1]));
+      for (let i = 0; i < DB_SLOT_BASES.length; i++) {
+        els.btnPicks[i].addEventListener('click', () => els.slotInputs[i].click());
+        els.slotInputs[i].addEventListener('change', e => onSlotFile(i, e.target.files[0]));
+        els.btnWrites[i].addEventListener('click', () => runDualBoot([i]));
+        els.btnSwitches[i].addEventListener('click', () => runSwitchSlot(i));
+      }
+      els.btnDbWriteBoth.addEventListener('click', () => {
+        const selected = [];
+        for (let i = 0; i < DB_SLOT_BASES.length; i++) if (slotParsed[i]) selected.push(i);
+        if (selected.length) runDualBoot(selected);
+      });
       els.btnDbRefresh.addEventListener('click', () => runDualBoot([]));
 
       els.btnCalRead.addEventListener('click', runCalRead);
