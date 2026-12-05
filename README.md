@@ -1,0 +1,39 @@
+# UV-K10 Pro Flasher
+
+Web Serial flasher and manager dedicated to **uv-k10-pro-firmware-custom** (F4HWN v7.0 for Quansheng UV-K10 Pro).
+
+专用于 **uv-k10-pro-firmware-custom**（泉盛 UV-K10 Pro 的 F4HWN v7.0 自定义固件）的 Web Serial 在线烧录与管理工具。
+
+> **Local only / 纯本地运行**：All flashing, slot management, app installation, and calibration backups run directly in your browser via Web Serial API (desktop Chrome / Edge / Opera). No firmware or radio data is ever uploaded.
+>
+> 如需烧录或管理 **uv-k10-pro-ble-firmware**（4 槽位 `K10B`）及旧版固件，请使用 `uv-k10-pro-ble-firmware/uv-k10-pro-flasher-desktop` 中的桌面工具（macOS 原生 App + Python 脚本）。
+
+## Features (`index.html`)
+
+| Feature | Protocol / Region | Details |
+|---|---|---|
+| **DFU Firmware Flash** | `0x02C0 / 0x02D8 / 0x02C1 / 0x02C2` (`0x08002000`, 120 KiB) | Supports raw `.bin`, F4HWN v7.0 `FWAT` release packages (auto-strips external assets before DFU), and official `_publish.bin` (auto-decrypt). Never touches the 8 KiB bootloader or `0x020000` calibration. |
+| **External FW Assets (`FW_ASSETS`)** | `0x0750–0x0757` (16 KiB per slot, `FWA1`) | Syncs external fonts/menu strings after DFU boot (or standalone `.assets.bin`) with `build_id` verification and live LCD reload. |
+| **5-Slot Multiboot (`FMB1`)** | `0x0720–0x0729` (Slot 0 `0x030000`, Slots 1–4 `0x102000–0x181FFF`) | Read-only status/CRC check for Slot 0 (firmware-managed backup); erase, write, auto-sync `FWAT` assets, on-radio CRC-32 verify, and Config Bank 1–4 reset (`0x0728`) for Slots 1–4. Hold **MENU** at power-on to switch. |
+| **Overlay Apps (46 Slots, `FAP1`)** | `0x0730–0x0737`, `0x0760–0x0761` (`0x1A2000–0x1FDFFF`, 46 × 8 KiB) | Drag-and-drop batch install/update of `APP_TARGET=k10` `.app` files (same-name updates preserve 16 B local config), per-slot `.app` backup, and uninstall. |
+| **Calibration Backup** | `0x02BC + 0x02C3` (`0x020000–0x020FFF`, 4 KiB) | Read-only backup of factory calibration (squelch, 7-band TX power, battery ADC, crystal) with SHA-256 verification. Works on both stock and custom firmware. |
+
+## Quick Start
+
+1. **Back up calibration first**: Power on normally, connect USB-C, open **Calibration / 校准备份**, read and download `k10_calibration_0x020000_*.bin`.
+2. **Flash main firmware (DFU)**: Power off, **hold PTT while switching power on** until the progress bar appears, select `f4hwn.k10.bin` (or stock `_publish.bin`), and click **Flash Main FW (DFU)**.
+3. **Sync external assets (if applicable)**: If your build enables `ENABLE_FEAT_F4HWN_FW_ASSETS` (`FWAT` package), power on normally after DFU and click **Sync Assets to Running Slot**.
+4. **Install Overlay Apps**: Power on normally, open **Apps (46 Slots)**, drag `build/Apps-K10/*.app` (`APRSRX.app`, `APRSTX.app`, `Beacon.app`, `BroadcastFM.app`, `KISSTNC.app`, `SWRadio.app`, etc.) and click **Batch Install / Update**.
+
+## Soft-Power Switch Rescue / 软开关救砖
+
+If bad firmware prevents the soft power switch from resetting into DFU:
+1. Remove the battery and unplug USB-C for **30 seconds**.
+2. Flip the power switch to **ON** first.
+3. Hold **PTT**, insert the battery, and plug in USB-C.
+
+## Related Repositories
+
+- `f0c/uv-k10-pro-firmware-custom` — F4HWN v7.0 custom firmware for UV-K10 Pro (5 slots + 46 overlay apps)
+- `f0c/uv-k10-pro-ble-firmware` — BLE-centric UV-K10 Pro firmware (includes `uv-k10-pro-flasher-desktop/` macOS App & Python CLI/GUI)
+- `f0c/uvk10ble` — iOS companion app for UV-K10 Pro
