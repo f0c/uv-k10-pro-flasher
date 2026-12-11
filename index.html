@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -332,12 +332,14 @@
           <div class="card-title" data-i18n="online_fw_title">最新发布的固件</div>
           <span id="onlineFwBadge" class="badge">—</span>
         </div>
-        <p class="hint" data-i18n="online_fw_hint">不用自己下载文件：点「载入最新固件」，网页从固件仓库取编译好的版本并校验，再按下面的步骤让电台进入刷机模式、点「烧写主固件」。</p>
+        <p class="hint" data-i18n="online_fw_hint">Back up the calibration first (Calibration tab). Then switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect it over USB-C and click <strong>Install latest firmware</strong>: the page downloads the latest build, checks it and writes it in one go. Switch the radio off and on when it is done.</p>
         <div class="actions">
-          <button id="btnOnlineFw" class="btn btn-primary" type="button" disabled data-i18n="btn_online_fw">载入最新固件</button>
+          <button id="btnOnlineFw" class="btn btn-primary" type="button" disabled data-i18n="btn_online_fw">Install latest firmware</button>
           <a id="lnkRelease" class="btn btn-secondary" target="_blank" rel="noopener" href="https://github.com/f0c/uv-k10-pro-firmware-custom/releases" data-i18n="lnk_release">发布页</a>
         </div>
       </div>
+      <details class="subtle" id="advFlash">
+        <summary data-i18n="adv_flash">Advanced: firmware file, probe, assets, resume</summary>
       <div class="card">
         <p class="hint" data-i18n="flash_hint">
           <strong>阶段 1 · DFU 刷写主固件：</strong>连接 USB-C，关机状态下<strong>按住 PTT 开机</strong>直到屏幕出现进度条。支持 <code>f4hwn.k10.bin</code>（纯镜像或含片外资源的 <code>FWAT</code> 复合包）及官方 <code>_publish.bin</code>。
@@ -395,6 +397,7 @@
           <button id="btnSyncAssets" class="btn btn-primary" type="button" disabled data-i18n="btn_sync_assets">同步片外资源到运行槽</button>
         </div>
       </div>
+      </details>
     </section>
 
     <!-- TAB 2: 5-SLOT MULTIBOOT (FMB1) -->
@@ -645,13 +648,13 @@
           prog_ready: '就绪', sec_console: '▾ 控制台日志', btn_copy: '复制', btn_clear: '清空',
           no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。',
           online_fw_title: '最新发布的固件',
-          online_fw_hint: '不用自己下载文件：点「载入最新固件」，网页从固件仓库取编译好的版本并校验，再按下面的步骤让电台进入刷机模式、点「烧写主固件」。',
-          btn_online_fw: '载入最新固件', lnk_release: '发布页',
+          online_fw_hint: '先在「校准备份」页备份校准数据。然后电台关机，<strong>按住 PTT 开机</strong>直到屏幕出现进度条，用 USB-C 线连上电脑，点<strong>「安装最新固件」</strong>：网页下载最新版本、校验后直接写入，一步完成。写完把电台关机再开机。',
+          btn_online_fw: '安装最新固件', lnk_release: '发布页', adv_flash: '高级：选固件文件、检测设备、片外资源、中断续写',
           online_apps_title: '最新发布的小程序',
           online_apps_hint: '都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「加入安装队列」，再在下面点「批量安装 / 更新队列」（电台正常开机、连着 USB）。',
           btn_pick_rec: '选推荐', btn_pick_all: '全选', btn_pick_none: '全不选', btn_online_apps: '把选中的加入安装队列',
           on_loading: '读取发布清单…', on_failed: '读不到发布清单', tag_k10: 'K10', tag_up: '上游', on_selected: '已选 {n} 个',
-          on_fw_btn: '载入 v{v} 固件', on_fetching: '下载中…'
+          on_fw_btn: '安装最新固件 v{v}', on_fetching: '下载中…', on_fw_wait: '正在准备固件…'
         },
         en: {
           tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (46 Slots)', tab_cal: 'Calibration',
@@ -682,16 +685,17 @@
           prog_ready: 'Ready', sec_console: '▾ Console Log', btn_copy: 'Copy', btn_clear: 'Clear',
           no_serial: 'Web Serial API is not supported here. Please use desktop Chrome, Edge, or Opera.',
           online_fw_title: 'Latest released firmware',
-          online_fw_hint: 'No download needed: tap “Load latest firmware” and the page fetches the build from the firmware repository and checks it. Then put the radio into flashing mode as below and tap “Flash Main FW”.',
-          btn_online_fw: 'Load latest firmware', lnk_release: 'Releases',
+          online_fw_hint: 'Back up the calibration first (Calibration tab). Then switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect it over USB-C and click <strong>Install latest firmware</strong>: the page downloads the latest build, checks it and writes it in one go. Switch the radio off and on when it is done.',
+          btn_online_fw: 'Install latest firmware', lnk_release: 'Releases', adv_flash: 'Advanced: firmware file, probe, assets, resume',
           online_apps_title: 'Latest released apps',
           online_apps_hint: 'All built for the UV-K10 Pro in the firmware repository: “K10” marks apps written or changed for the K10, the others are upstream sources. Tick, tap “Add to queue”, then “Batch Install / Update” below (radio switched on normally, on USB).',
           btn_pick_rec: 'Recommended', btn_pick_all: 'All', btn_pick_none: 'None', btn_online_apps: 'Add selected to queue',
           on_loading: 'Reading the release list…', on_failed: 'Release list not available', tag_k10: 'K10', tag_up: 'upstream', on_selected: '{n} selected',
-          on_fw_btn: 'Load firmware v{v}', on_fetching: 'Downloading…'
+          on_fw_btn: 'Install latest firmware v{v}', on_fetching: 'Downloading…', on_fw_wait: 'Preparing the firmware…'
         }
       };
-      let lang = 'zh';
+      let lang = 'en';
+      const L = (zh, en) => lang === 'en' ? en : zh;
 
       function applyLang() {
         const d = I18N[lang];
@@ -938,6 +942,7 @@
       const MANIFEST_URL = new URLSearchParams(location.search).get('manifest') ||
         'https://f0c.github.io/uv-k10-pro-firmware-custom/manifest.json';
       let manifest = null, manifestBase = null, manifestErr = null;
+      let onlineFwFile = null, onlineFwPromise = null;
       const onlinePicked = new Set();
       let abortReq = false;
       let activePort = null, activeReader = null, activeWriter = null, activeSession = null;
@@ -1048,7 +1053,7 @@
         els.btnAppsScan.disabled = !ok || busy;
         els.btnAppsAbort.disabled = !busy;
         if (manifest) {
-          $('btnOnlineFw').disabled = busy;
+          $('btnOnlineFw').disabled = busy || !onlineFwFile || !('serial' in navigator);
           $('btnOnlineApps').disabled = busy || onlinePicked.size === 0;
         }
         els.btnAppsInstall.disabled = !ok || busy || appQueue.length === 0;
@@ -1148,7 +1153,7 @@
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, doFlash ? '选择串口…' : '选择串口（只读检测）…');
+        setProgress(0, doFlash ? L('选择串口…', 'Choose the serial port…') : L('选择串口（只读检测）…', 'Choose the serial port (probe only)…'));
 
         const isResume = doFlash && els.chkResume.checked;
         let resumeX4 = 0, startPage = 0;
@@ -1167,7 +1172,7 @@
 
           if (!isResume) {
             log('等待 K10 Bootloader 广播 (0x02C0)…', 'info');
-            setProgress(5, '等待 Bootloader 广播…');
+            setProgress(5, L('等待 Bootloader 广播…', 'Waiting for the bootloader…'));
             let good = 0, lastTs = 0;
             const deadline = performance.now() + 25000;
             while (good < 5) {
@@ -1193,12 +1198,12 @@
             log(`检测到设备：BL=${blVer} | UID=${uidHex}`, 'ok');
 
             if (!doFlash) {
-              setProgress(100, `检测成功 · BL ${blVer}`, 'ok');
+              setProgress(100, L(`检测成功 · BL ${blVer}`, `Found · bootloader ${blVer}`), 'ok');
               setStatus('ok', `BL ${blVer}`);
               return;
             }
 
-            setProgress(10, '正在握手…');
+            setProgress(10, L('正在握手…', 'Handshake…'));
             const hello = new Uint8Array(8);
             hello[0] = ID_HELLO & 0xFF; hello[1] = ID_HELLO >>> 8; hello[2] = 4;
             hello.set(new TextEncoder().encode(blVer.slice(0, 4)).subarray(0, 4), 4);
@@ -1251,16 +1256,16 @@
               els.inpStartPage.value = String(page);
               throw new Error(`第 ${page} 页写入失败（可用续写 X4=${hex32(x4)}, 页=${page}）`);
             }
-            setProgress(10 + ((page + 1) / pages) * 90, `写入中 ${page + 1} / ${pages} 页`);
+            setProgress(10 + ((page + 1) / pages) * 90, L(`写入中 ${page + 1} / ${pages} 页`, `Writing page ${page + 1} / ${pages}`));
           }
 
           const dt = ((performance.now() - t0) / 1000).toFixed(1);
-          setProgress(100, `主固件烧录完成 (${pages} 页 · ${dt}s)`, 'ok');
+          setProgress(100, L(`主固件烧录完成 (${pages} 页 · ${dt}s)，请关机再开机`, `Firmware written (${pages} pages · ${dt} s). Switch the radio off and on.`), 'ok');
           setStatus('ok', I18N[lang].st_done);
           if (flashParsed.assetPack) {
             log(`主固件烧录完成 (${pages} 页, ${dt}s)。请松开 PTT 正常开机，然后点击“同步片外资源到运行槽”！`, 'warn');
           } else {
-            log(`主固件烧录完成 (${pages} 页, ${dt}s)。若停在进度条，关机再开即可。`, 'ok');
+            log(L(`主固件烧录完成 (${pages} 页, ${dt}s)。若停在进度条，关机再开即可。`, `Firmware written (${pages} pages, ${dt} s). If the radio stays on the progress bar, switch it off and on.`), 'ok');
           }
         } catch (e) {
           handleSessionError(e);
@@ -1271,7 +1276,7 @@
       }
 
       async function writeAssetPackToSlot(io, ts, slot, pack, progBase, progSpan) {
-        setProgress(progBase, `擦除槽位 ${slot === 0xFF ? '当前运行槽' : slot} 片外资源区…`);
+        setProgress(progBase, L(`擦除槽位 ${slot === 0xFF ? '当前运行槽' : slot} 片外资源区…`, `Erasing the asset zone of slot ${slot === 0xFF ? '(running)' : slot}…`));
         const ep = new Uint8Array(10);
         const edv = new DataView(ep.buffer);
         edv.setUint16(0, ID_AS_ERASE, true); edv.setUint16(2, 6, true);
@@ -1305,7 +1310,7 @@
         const hr = await sendAndWait(io, hp, 'k5', ID_AS_WREP, 4000);
         if (hr[1] !== 0) throw new Error(`写入 FWA1 头失败: ${MB_ERR[hr[1]] || hr[1]}`);
 
-        setProgress(progBase + progSpan * 0.95, '机内校验并重载片外资源…');
+        setProgress(progBase + progSpan * 0.95, L('机内校验并重载片外资源…', 'Verifying and reloading assets…'));
         const vp = new Uint8Array(6);
         const vdv = new DataView(vp.buffer);
         vdv.setUint16(0, ID_AS_VALID, true); vdv.setUint16(2, 2, true);
@@ -1319,7 +1324,7 @@
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, '选择电台串口（正常开机模式）…');
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
         try {
           const io = await openSerial(true);
           const { ts } = await k5Handshake(io);
@@ -1335,7 +1340,7 @@
             els.assetsStatusBadge.className = 'badge info';
             els.assetsStatusBadge.textContent = '当前固件未启用片外资源 (无需同步)';
             log('电台未响应 0x0750：当前运行的固件未开启 ENABLE_FEAT_F4HWN_FW_ASSETS，所有字体与菜单已内置在主固件中。', 'ok');
-            setProgress(100, '当前固件无需片外资源', 'ok');
+            setProgress(100, L('当前固件无需片外资源', 'This firmware needs no assets'), 'ok');
             setStatus('ok', I18N[lang].st_done);
             return;
           }
@@ -1349,7 +1354,7 @@
             : `槽 ${slot} ${MB_ERR[st] || '异常'}`;
 
           if (!doWrite) {
-            setProgress(100, '片外资源状态读取完成', 'ok');
+            setProgress(100, L('片外资源状态读取完成', 'Asset status read'), 'ok');
             setStatus('ok', I18N[lang].st_done);
             return;
           }
@@ -1360,7 +1365,7 @@
           const resolved = await writeAssetPackToSlot(io, ts, 0xFF, pendingAssetPack, 10, 90);
           els.assetsStatusBadge.className = 'badge ok';
           els.assetsStatusBadge.textContent = `槽 ${resolved} 已同步并重载`;
-          setProgress(100, `槽位 ${resolved} 片外资源同步成功`, 'ok');
+          setProgress(100, L(`槽位 ${resolved} 片外资源同步成功`, `Assets of slot ${resolved} synced`), 'ok');
           setStatus('ok', I18N[lang].st_done);
           log(`槽位 ${resolved} 片外资源写入并重载完成 (${pendingAssetPack.bytes.length} B)。`, 'ok');
         } catch (e) {
@@ -1403,14 +1408,14 @@
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, '选择电台串口（正常开机模式）…');
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
         try {
           const io = await openSerial(true);
           const { ts } = await k5Handshake(io);
 
           if (action === 'refresh') {
             for (let s = 0; s < MB_SLOT_COUNT; s++) {
-              setProgress((s / MB_SLOT_COUNT) * 100, `读取槽位 ${s}…`);
+              setProgress((s / MB_SLOT_COUNT) * 100, L(`读取槽位 ${s}…`, `Reading slot ${s}…`));
               await mbReadSlotInfo(io, s);
               try {
                 const ap = new Uint8Array(6);
@@ -1425,10 +1430,10 @@
                 mbDom[s].assetBadge.style.display = 'none';
               }
             }
-            setProgress(100, '5 个槽位状态已更新', 'ok');
+            setProgress(100, L('5 个槽位状态已更新', 'All 5 slots read'), 'ok');
             log('已读取全部 5 个 Multiboot 槽位状态。', 'ok');
           } else if (action === 'validate') {
-            setProgress(30, `机内校验槽位 ${targetSlot} CRC-32…`);
+            setProgress(30, L(`机内校验槽位 ${targetSlot} CRC-32…`, `Checking slot ${targetSlot} CRC-32 on the radio…`));
             const p = new Uint8Array(6);
             const dv = new DataView(p.buffer);
             dv.setUint16(0, ID_MB_VALID, true); dv.setUint16(2, 2, true);
@@ -1437,12 +1442,12 @@
             const crc = u32LE(r, 0), st = r[5];
             if (st === 0) {
               log(`[槽位 ${targetSlot}] CRC-32 校验通过：${hex32(crc)}`, 'ok');
-              setProgress(100, `槽位 ${targetSlot} 校验通过`, 'ok');
+              setProgress(100, L(`槽位 ${targetSlot} 校验通过`, `Slot ${targetSlot} verified`), 'ok');
             } else {
               throw new Error(`槽位 ${targetSlot} 校验失败：${MB_ERR[st] || st} (CRC=${hex32(crc)})`);
             }
           } else if (action === 'erase') {
-            setProgress(30, `擦除槽位 ${targetSlot} (128 KiB)…`);
+            setProgress(30, L(`擦除槽位 ${targetSlot} (128 KiB)…`, `Erasing slot ${targetSlot} (128 KiB)…`));
             const p = new Uint8Array(10);
             const dv = new DataView(p.buffer);
             dv.setUint16(0, ID_MB_ERASE, true); dv.setUint16(2, 6, true);
@@ -1450,17 +1455,17 @@
             const r = await sendAndWait(io, p, 'k5', ID_MB_EREP, 12000);
             if (r[1] !== 0) throw new Error(`擦除失败: ${MB_ERR[r[1]] || r[1]}`);
             await mbReadSlotInfo(io, targetSlot);
-            setProgress(100, `槽位 ${targetSlot} 已擦除`, 'ok');
+            setProgress(100, L(`槽位 ${targetSlot} 已擦除`, `Slot ${targetSlot} erased`), 'ok');
             log(`[槽位 ${targetSlot}] 128 KiB 擦除完成。`, 'ok');
           } else if (action === 'resetBank') {
-            setProgress(30, `重置配置库 Bank ${targetSlot} (64 KiB)…`);
+            setProgress(30, L(`重置配置库 Bank ${targetSlot} (64 KiB)…`, `Resetting config bank ${targetSlot} (64 KiB)…`));
             const p = new Uint8Array(10);
             const dv = new DataView(p.buffer);
             dv.setUint16(0, ID_MB_BANK, true); dv.setUint16(2, 6, true);
             p[4] = targetSlot; p[5] = 0; dv.setUint32(6, ts, true);
             const r = await sendAndWait(io, p, 'k5', ID_MB_BREP, 10000);
             if (r[1] !== 0) throw new Error(`重置配置库失败: ${MB_ERR[r[1]] || r[1]}`);
-            setProgress(100, `配置库 Bank ${targetSlot} 已重置`, 'ok');
+            setProgress(100, L(`配置库 Bank ${targetSlot} 已重置`, `Config bank ${targetSlot} reset`), 'ok');
             log(`[Bank ${targetSlot}] 配置库已擦除，下次启动将自动重建默认配置。`, 'ok');
           } else if (action === 'write') {
             const parsed = mbParsed[targetSlot];
@@ -1470,7 +1475,7 @@
             const verStr = (mbDom[targetSlot].inpVer.value.trim() || 'v7.0').slice(0, 15);
 
             log(`[槽位 ${targetSlot}] 擦除 128 KiB…`, 'info');
-            setProgress(5, `槽位 ${targetSlot} 擦除中…`);
+            setProgress(5, L(`槽位 ${targetSlot} 擦除中…`, `Erasing slot ${targetSlot}…`));
             const ep = new Uint8Array(10);
             const edv = new DataView(ep.buffer);
             edv.setUint16(0, ID_MB_ERASE, true); edv.setUint16(2, 6, true);
@@ -1515,7 +1520,7 @@
             const hr = await sendAndWait(io, hp, 'k5', ID_MB_WREP, 4000);
             if (hr[1] !== 0) throw new Error(`写入 FMB1 头失败: ${MB_ERR[hr[1]] || hr[1]}`);
 
-            setProgress(10 + imgSpan + 2, `槽位 ${targetSlot} 机内校验 CRC-32…`);
+            setProgress(10 + imgSpan + 2, L(`槽位 ${targetSlot} 机内校验 CRC-32…`, `Checking slot ${targetSlot} CRC-32 on the radio…`));
             const vp = new Uint8Array(6);
             const vdv = new DataView(vp.buffer);
             vdv.setUint16(0, ID_MB_VALID, true); vdv.setUint16(2, 2, true);
@@ -1531,7 +1536,7 @@
             }
 
             await mbReadSlotInfo(io, targetSlot);
-            setProgress(100, `槽位 ${targetSlot} 写入并校验完成`, 'ok');
+            setProgress(100, L(`槽位 ${targetSlot} 写入并校验完成`, `Slot ${targetSlot} written and verified`), 'ok');
             log(`[槽位 ${targetSlot}] 写入并校验通过 (${nameStr} ${verStr}, CRC32=${hex32(crc)})！按住 MENU 开机即可切换。`, 'ok');
           }
           setStatus('ok', I18N[lang].st_done);
@@ -1605,7 +1610,7 @@
               linkVma: u32LE(h, 52), reqCaps: u32LE(h, 56), assetSize: u16LE(h, 60)
             };
           }
-          setProgress(progBase + ((s + 1) / APP_SLOT_COUNT) * progSpan, `扫描小程序槽位 ${s + 1} / ${APP_SLOT_COUNT}`);
+          setProgress(progBase + ((s + 1) / APP_SLOT_COUNT) * progSpan, L(`扫描小程序槽位 ${s + 1} / ${APP_SLOT_COUNT}`, `Scanning app slot ${s + 1} / ${APP_SLOT_COUNT}`));
         }
         appSlotsState = res;
         renderAppsTable();
@@ -1616,13 +1621,13 @@
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, '选择电台串口（正常开机模式）…');
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
         try {
           const io = await openSerial(true);
           await k5Handshake(io);
           const slots = await scanAllAppSlots(io, 5, 95);
           const cnt = slots.filter(Boolean).length;
-          setProgress(100, `扫描完成 · 已安装 ${cnt} / ${APP_SLOT_COUNT} 个小程序`, 'ok');
+          setProgress(100, L(`扫描完成 · 已安装 ${cnt} / ${APP_SLOT_COUNT} 个小程序`, `Scan done · ${cnt} / ${APP_SLOT_COUNT} apps installed`), 'ok');
           setStatus('ok', I18N[lang].st_done);
           log(`小程序槽位扫描完成：共发现 ${cnt} 个已安装应用。`, 'ok');
         } catch (e) {
@@ -1637,7 +1642,7 @@
         if (busy || appQueue.length === 0) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, '选择电台串口（正常开机模式）…');
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
         try {
           const io = await openSerial(true);
           const { ts } = await k5Handshake(io);
@@ -1676,15 +1681,15 @@
               }
             };
 
-            setProgress(baseP + span * 0.2, `写入 ${app.name} 代码…`);
+            setProgress(baseP + span * 0.2, L(`写入 ${app.name} 代码…`, `Writing ${app.name} code…`));
             await writeBlock(APP_CODE_OFFSET, app.code);
 
             if (app.assetSize > 0) {
-              setProgress(baseP + span * 0.65, `写入 ${app.name} 资源…`);
+              setProgress(baseP + span * 0.65, L(`写入 ${app.name} 资源…`, `Writing ${app.name} assets…`));
               await writeBlock(APP_ASSET_OFFSET, app.assets);
             }
 
-            setProgress(baseP + span * 0.85, `提交 ${app.name} 头信息…`);
+            setProgress(baseP + span * 0.85, L(`提交 ${app.name} 头信息…`, `Committing ${app.name}…`));
             await writeBlock(0, app.header);
 
             const vp = new Uint8Array(6);
@@ -1708,7 +1713,7 @@
           renderAppsTable();
           appQueue = [];
           renderAppQueue();
-          setProgress(100, '小程序批量安装完成', 'ok');
+          setProgress(100, L('小程序批量安装完成', 'Apps installed'), 'ok');
           setStatus('ok', I18N[lang].st_done);
         } catch (e) {
           handleSessionError(e);
@@ -1722,7 +1727,7 @@
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, '选择电台串口…');
+        setProgress(0, L('选择电台串口…', 'Choose the radio’s serial port…'));
         try {
           const io = await openSerial(true);
           const { ts } = await k5Handshake(io);
@@ -1734,7 +1739,7 @@
           if (er[1] !== 0) throw new Error(`卸载失败: ${APP_ERR[er[1]] || er[1]}`);
           appSlotsState[slot] = null;
           renderAppsTable();
-          setProgress(100, `槽位 ${slot} 已卸载`, 'ok');
+          setProgress(100, L(`槽位 ${slot} 已卸载`, `Slot ${slot} uninstalled`), 'ok');
           setStatus('ok', I18N[lang].st_done);
           log(`[App 槽 ${slot}] 已彻底卸载。`, 'ok');
         } catch (e) {
@@ -1749,7 +1754,7 @@
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, '选择电台串口…');
+        setProgress(0, L('选择电台串口…', 'Choose the radio’s serial port…'));
         try {
           const io = await openSerial(true);
           const { ts } = await k5Handshake(io);
@@ -1772,7 +1777,7 @@
           if (u32LE(hdr, 0) !== APP_MAGIC) throw new Error('该槽位无有效 FAP1 头');
           const name = cstr(hdr, 20, 16) || `slot${slot}`;
           const codeSz = u32LE(hdr, 8), assetSz = u16LE(hdr, 60);
-          setProgress(30, `读取 ${name} 代码 (${codeSz} B)…`);
+          setProgress(30, L(`读取 ${name} 代码 (${codeSz} B)…`, `Reading ${name} code (${codeSz} B)…`));
           const code = await readRange(APP_CODE_OFFSET, codeSz);
           const assets = assetSz > 0 ? await readRange(APP_ASSET_OFFSET, assetSz) : new Uint8Array(0);
           const blobBytes = new Uint8Array(64 + codeSz + assetSz);
@@ -1784,7 +1789,7 @@
           a.download = `${name.replace(/[^A-Za-z0-9._-]/g, '_')}.app`;
           a.click();
           URL.revokeObjectURL(a.href);
-          setProgress(100, `已备份 ${a.download}`, 'ok');
+          setProgress(100, L(`已备份 ${a.download}`, `Backed up ${a.download}`), 'ok');
           setStatus('ok', I18N[lang].st_done);
           log(`已从槽位 ${slot} 备份小程序：${a.download} (${blobBytes.length} B)`, 'ok');
         } catch (e) {
@@ -1799,7 +1804,7 @@
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, '选择电台串口（正常开机模式）…');
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
         try {
           const io = await openSerial(false);
           const sessionId = 0x4B313050;
@@ -1833,7 +1838,7 @@
             }
             if (!blk) throw new Error(`读取 0x${(CAL_BASE + off).toString(16)} 失败`);
             out.set(blk, off);
-            setProgress(((off + 128) / CAL_SIZE) * 100, `读取校准区 ${off + 128} / ${CAL_SIZE} B`);
+            setProgress(((off + 128) / CAL_SIZE) * 100, L(`读取校准区 ${off + 128} / ${CAL_SIZE} B`, `Reading calibration ${off + 128} / ${CAL_SIZE} B`));
           }
 
           calBytes = out;
@@ -1845,7 +1850,7 @@
           els.calHash.textContent = hash;
           els.calInfo.classList.add('show');
 
-          setProgress(100, '校准区读取完成 (4,096 B)', 'ok');
+          setProgress(100, L('校准区读取完成 (4,096 B)', 'Calibration read (4,096 B)'), 'ok');
           setStatus('ok', I18N[lang].st_done);
           log(`校准扇区备份就绪 (4,096 B, SHA-256=${hash.slice(0, 16)}…)。请点击“下载备份”。`, 'ok');
         } catch (e) {
@@ -1870,14 +1875,14 @@
 
       function handleSessionError(err) {
         if (err && err.name === 'NotFoundError') {
-          log('已取消选择串口。', 'dim');
+          log(L('已取消选择串口。', 'Serial port selection cancelled.'), 'dim');
           setStatus('', I18N[lang].st_idle);
           setProgress(0, I18N[lang].prog_ready);
         } else {
           const msg = err && err.message ? err.message : String(err);
           log(`错误：${msg}`, 'err');
           setStatus('err', I18N[lang].st_err);
-          setProgress(parseFloat(els.progressFill.style.width) || 0, '操作失败', 'err');
+          setProgress(parseFloat(els.progressFill.style.width) || 0, L('操作失败', 'Failed'), 'err');
         }
       }
 
@@ -1890,7 +1895,7 @@
           const parsed = parseK10Image(file, new Uint8Array(await file.arrayBuffer()));
           flashParsed = parsed;
           els.metaFmtSize.className = 'ok-txt';
-          els.metaFmtSize.textContent = `${parsed.fmt} · 镜像 ${parsed.img.length.toLocaleString()} B (${parsed.pages} 页)`;
+          els.metaFmtSize.textContent = L(`${parsed.fmt} · 镜像 ${parsed.img.length.toLocaleString()} B (${parsed.pages} 页)`, `${parsed.fmt} · image ${parsed.img.length.toLocaleString()} B (${parsed.pages} pages)`);
           els.metaVec.className = (parsed.rv >= 0x08002800 && parsed.rv < 0x08003000) ? 'warn-txt' : 'ok-txt';
           els.metaVec.textContent = `${hex32(parsed.sp)} / ${hex32(parsed.rv)}`;
           if (parsed.assetPack) {
@@ -1902,10 +1907,10 @@
             els.assetsStatusBadge.textContent = `待同步 · ${parsed.assetPack.bytes.length} B`;
           } else {
             els.metaAssets.className = '';
-            els.metaAssets.textContent = '无（纯片内镜像）';
+            els.metaAssets.textContent = L('无（纯片内镜像）', 'none (plain image)');
             els.assetsCallout.style.display = 'none';
           }
-          log(`已加载：${file.name} (${parsed.img.length} B, Reset=${hex32(parsed.rv)}${parsed.assetPack ? ', 含 FWA1 资源包' : ''})`, 'ok');
+          log(L(`已加载：${file.name} (${parsed.img.length} B, Reset=${hex32(parsed.rv)}${parsed.assetPack ? ', 含 FWA1 资源包' : ''})`, `Loaded ${file.name} (${parsed.img.length} B, reset ${hex32(parsed.rv)}${parsed.assetPack ? ', with FWA1 assets' : ''})`), 'ok');
         } catch (e) {
           els.metaFmtSize.className = 'err-txt';
           els.metaFmtSize.textContent = e.message;
@@ -1957,7 +1962,7 @@
           return;
         }
         els.appQueueBox.classList.add('show');
-        els.appQueueSummary.textContent = `${appQueue.length} 个 .app`;
+        els.appQueueSummary.textContent = L(`${appQueue.length} 个 .app`, `${appQueue.length} .app`);
         els.appQueueList.textContent = appQueue.map(a => `${a.name} (${a.version}, ${a.codeSize}B+${a.assetSize}B)`).join(' · ');
         updateButtons();
       }
@@ -1969,9 +1974,9 @@
             const dup = appQueue.findIndex(x => x.name === parsed.name);
             if (dup >= 0) appQueue[dup] = parsed;
             else appQueue.push(parsed);
-            log(`已加入小程序队列：${parsed.name} ${parsed.version} (ABI=${parsed.abiMajor} API>=${parsed.apiMin} VMA=${hex32(parsed.linkVma)})`, 'ok');
+            log(L(`已加入小程序队列：${parsed.name} ${parsed.version}`, `Queued ${parsed.name} ${parsed.version}`) + ` (ABI=${parsed.abiMajor} API>=${parsed.apiMin} VMA=${hex32(parsed.linkVma)})`, 'ok');
           } catch (e) {
-            log(`跳过无效 .app：${e.message}`, 'err');
+            log(L(`跳过无效 .app：${e.message}`, `Skipped an invalid .app: ${e.message}`), 'err');
           }
         }
         renderAppQueue();
@@ -2012,8 +2017,8 @@
         const ver = `v${manifest.version} · ${manifest.date.slice(0, 10)}`;
         fwBadge.textContent = ver; fwBadge.className = 'badge ok';
         appsBadge.textContent = `${ver} · ${tr('on_selected', { n: onlinePicked.size })}`; appsBadge.className = 'badge ok';
-        $('btnOnlineFw').textContent = tr('on_fw_btn', { v: manifest.version });
-        $('btnOnlineFw').disabled = busy;
+        $('btnOnlineFw').textContent = onlineFwFile ? tr('on_fw_btn', { v: manifest.version }) : tr('on_fw_wait');
+        $('btnOnlineFw').disabled = busy || !onlineFwFile || !('serial' in navigator);
         $('btnOnlineApps').disabled = busy || onlinePicked.size === 0;
         $('lnkRelease').href = `https://github.com/${manifest.repo}/releases/tag/${manifest.tag}`;
         list.textContent = '';
@@ -2053,22 +2058,39 @@
           manifestBase = new URL('.', new URL(MANIFEST_URL, location.href));
           onlinePicked.clear();
           m.apps.forEach((a, i) => a.recommended && onlinePicked.add(i));
-          log(`发布清单 v${m.version}：固件 ${m.firmware.size} B，小程序 ${m.apps.length} 个（${MANIFEST_URL}）`, 'ok');
+          log(L(`发布清单 v${m.version}：固件 ${m.firmware.size} B，小程序 ${m.apps.length} 个`,
+                `Release v${m.version}: firmware ${m.firmware.size} B, ${m.apps.length} apps`), 'ok');
+          prefetchOnlineFirmware();
         } catch (e) {
           manifestErr = e;
-          log(`读不到发布清单 ${MANIFEST_URL}：${e.message}`, 'warn');
+          log(L(`读不到发布清单 ${MANIFEST_URL}：${e.message}`, `Release list not available (${MANIFEST_URL}): ${e.message}`), 'warn');
         }
         renderOnline();
       }
-      async function loadOnlineFirmware() {
-        const btn = $('btnOnlineFw');
-        btn.disabled = true; btn.textContent = tr('on_fetching');
+      // the firmware is fetched as soon as the manifest is in, so that the click
+      // goes straight to the serial-port chooser (it needs the user's gesture)
+      function prefetchOnlineFirmware() {
+        onlineFwPromise = fetchVerified(manifest.firmware).then(f => {
+          onlineFwFile = f;
+          log(L(`已下载并校验 ${f.name}（SHA-256 ${manifest.firmware.sha256.slice(0, 16)}…）`,
+                `Downloaded and checked ${f.name} (SHA-256 ${manifest.firmware.sha256.slice(0, 16)}…)`), 'ok');
+          renderOnline();
+          return f;
+        }).catch(e => {
+          log(L(`下载固件失败：${e.message}`, `Firmware download failed: ${e.message}`), 'err');
+          onlineFwPromise = null;
+          renderOnline();
+          throw e;
+        });
+      }
+      async function installOnlineFirmware() {
         try {
-          const f = await fetchVerified(manifest.firmware);
-          log(`已下载并校验 ${f.name}（SHA-256 ${manifest.firmware.sha256.slice(0, 16)}…）`, 'ok');
+          const f = onlineFwFile || await (onlineFwPromise || (prefetchOnlineFirmware(), onlineFwPromise));
           await onFlashFile(f);
+          if (!flashParsed) return;
+          await runDfu(true);
         } catch (e) {
-          log(`下载固件失败：${e.message}`, 'err');
+          /* already logged */
         }
         renderOnline();
       }
@@ -2078,19 +2100,20 @@
         const files = [];
         for (const a of onlineApps().filter(a => onlinePicked.has(a.i))) {
           try { files.push(await fetchVerified(a)); }
-          catch (e) { log(`下载 ${a.name} 失败：${e.message}`, 'err'); }
+          catch (e) { log(L(`下载 ${a.name} 失败：${e.message}`, `${a.name} download failed: ${e.message}`), 'err'); }
         }
         await onAppFiles(files);
         btn.textContent = tr('btn_online_apps');
         renderOnline();
       }
-      $('btnOnlineFw').addEventListener('click', loadOnlineFirmware);
+      $('btnOnlineFw').addEventListener('click', installOnlineFirmware);
       $('btnOnlineApps').addEventListener('click', queueOnlineApps);
       $('btnPickRec').addEventListener('click', () => {
         onlinePicked.clear(); (manifest?.apps || []).forEach((a, i) => a.recommended && onlinePicked.add(i)); renderOnline();
       });
       $('btnPickAll').addEventListener('click', () => { (manifest?.apps || []).forEach((_, i) => onlinePicked.add(i)); renderOnline(); });
       $('btnPickNone').addEventListener('click', () => { onlinePicked.clear(); renderOnline(); });
+      applyLang();
       loadManifest();
 
       document.querySelectorAll('.tab').forEach(btn => {
@@ -2115,7 +2138,7 @@
 
       els.btnFlash.addEventListener('click', () => runDfu(true));
       els.btnProbe.addEventListener('click', () => runDfu(false));
-      const doAbort = () => { abortReq = true; log('正在中止…', 'warn'); closeSerial(); };
+      const doAbort = () => { abortReq = true; log(L('正在中止…', 'Aborting…'), 'warn'); closeSerial(); };
       els.btnAbort.addEventListener('click', doAbort);
       els.btnMbAbort.addEventListener('click', doAbort);
       els.btnAppsAbort.addEventListener('click', doAbort);
@@ -2147,7 +2170,7 @@
       if (!('serial' in navigator)) els.browserBanner.classList.add('show');
       applyLang();
       updateButtons();
-      log('UV-K10 Pro Flasher (F4HWN v7.0 Custom) 已就绪。', 'info');
+      log(L('UV-K10 Pro Flasher 已就绪。', 'UV-K10 Pro Flasher ready.'), 'info');
     })();
   </script>
 </body>
