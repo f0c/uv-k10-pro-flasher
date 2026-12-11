@@ -12,6 +12,7 @@ Web Serial flasher and manager dedicated to **uv-k10-pro-firmware-custom** (F4HW
 
 | Feature | Protocol / Region | Details |
 |---|---|---|
+| **Latest release (online)** | `manifest.json` on `f0c.github.io/uv-k10-pro-firmware-custom` | Loads the firmware and the K10 apps built by the firmware repository's release workflow (tag `v<version>`), checks size and SHA-256, then hands them to the DFU flash and the app queue below. Apps marked **K10** were written or changed for the K10; the others are upstream sources built for the K10. `?manifest=<url>` points to another manifest. |
 | **DFU Firmware Flash** | `0x02C0 / 0x02D8 / 0x02C1 / 0x02C2` (`0x08002000`, 120 KiB) | Supports raw `.bin`, F4HWN v7.0 `FWAT` release packages (auto-strips external assets before DFU), and official `_publish.bin` (auto-decrypt). Never touches the 8 KiB bootloader or `0x020000` calibration. |
 | **External FW Assets (`FW_ASSETS`)** | `0x0750–0x0757` (16 KiB per slot, `FWA1`) | Syncs external fonts/menu strings after DFU boot (or standalone `.assets.bin`) with `build_id` verification and live LCD reload. |
 | **5-Slot Multiboot (`FMB1`)** | `0x0720–0x0729` (Slot 0 `0x030000`, Slots 1–4 `0x102000–0x181FFF`) | Read-only status/CRC check for Slot 0 (firmware-managed backup); erase, write, auto-sync `FWAT` assets, on-radio CRC-32 verify, and Config Bank 1–4 reset (`0x0728`) for Slots 1–4. Hold **MENU** at power-on to switch. |
@@ -21,9 +22,9 @@ Web Serial flasher and manager dedicated to **uv-k10-pro-firmware-custom** (F4HW
 ## Quick Start
 
 1. **Back up calibration first**: Power on normally, connect USB-C, open **Calibration / 校准备份**, read and download `k10_calibration_0x020000_*.bin`.
-2. **Flash main firmware (DFU)**: Power off, **hold PTT while switching power on** until the progress bar appears, select `f4hwn.k10.bin` (or stock `_publish.bin`), and click **Flash Main FW (DFU)**.
+2. **Flash main firmware (DFU)**: Click **Load latest firmware** (or select a `.bin` yourself), power off, **hold PTT while switching power on** until the progress bar appears, and click **Flash Main FW (DFU)**.
 3. **Sync external assets (if applicable)**: If your build enables `ENABLE_FEAT_F4HWN_FW_ASSETS` (`FWAT` package), power on normally after DFU and click **Sync Assets to Running Slot**.
-4. **Install Overlay Apps**: Power on normally, open **Apps (46 Slots)**, drag `build/Apps-K10/*.app` (`APRSRX.app`, `APRSTX.app`, `Beacon.app`, `BroadcastFM.app`, `KISSTNC.app`, `SWRadio.app`, etc.) and click **Batch Install / Update**.
+4. **Install Overlay Apps**: Power on normally, open **Apps (46 Slots)**, tick apps under **Latest released apps** and click **Add selected to queue** (or drag `build/Apps-K10/*.app` (`APRSRX.app`, `APRSTX.app`, `Beacon.app`, `BroadcastFM.app`, `KISSTNC.app`, `SWRadio.app`, etc.)), then click **Batch Install / Update**.
 
 ## Soft-Power Switch Rescue / 软开关救砖
 

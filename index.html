@@ -216,6 +216,13 @@
     .badge.warn { border-color: rgba(245,158,11,0.4); background: var(--warn-soft); color: #fcd34d; }
     .badge.info { border-color: rgba(59,130,246,0.4); background: var(--accent-soft); color: #93c5fd; }
 
+    .online-apps { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; max-height: 420px; overflow-y: auto; }
+    .online-app { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start;
+      padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+    .online-app input { margin-top: 3px; }
+    .online-app .oa-name { font-weight: 600; }
+    .online-app .oa-desc { font-size: 12px; color: var(--muted); }
+    .online-app .oa-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
     .slot-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .file-label {
       flex: 1; min-width: 170px; font-family: var(--mono); font-size: 12px;
@@ -320,6 +327,17 @@
 
     <!-- TAB 1: DFU FLASH + EXTERNAL FW ASSETS -->
     <section id="panel-flash" class="panel active">
+      <div class="card" id="onlineFwCard">
+        <div class="card-head">
+          <div class="card-title" data-i18n="online_fw_title">最新发布的固件</div>
+          <span id="onlineFwBadge" class="badge">—</span>
+        </div>
+        <p class="hint" data-i18n="online_fw_hint">不用自己下载文件：点「载入最新固件」，网页从固件仓库取编译好的版本并校验，再按下面的步骤让电台进入刷机模式、点「烧写主固件」。</p>
+        <div class="actions">
+          <button id="btnOnlineFw" class="btn btn-primary" type="button" disabled data-i18n="btn_online_fw">载入最新固件</button>
+          <a id="lnkRelease" class="btn btn-secondary" target="_blank" rel="noopener" href="https://github.com/f0c/uv-k10-pro-firmware-custom/releases" data-i18n="lnk_release">发布页</a>
+        </div>
+      </div>
       <div class="card">
         <p class="hint" data-i18n="flash_hint">
           <strong>阶段 1 · DFU 刷写主固件：</strong>连接 USB-C，关机状态下<strong>按住 PTT 开机</strong>直到屏幕出现进度条。支持 <code>f4hwn.k10.bin</code>（纯镜像或含片外资源的 <code>FWAT</code> 复合包）及官方 <code>_publish.bin</code>。
@@ -399,6 +417,22 @@
 
     <!-- TAB 3: OVERLAY APPS (46 SLOTS, FAP1) -->
     <section id="panel-apps" class="panel">
+      <div class="card" id="onlineAppsCard">
+        <div class="card-head">
+          <div class="card-title" data-i18n="online_apps_title">最新发布的小程序</div>
+          <span id="onlineAppsBadge" class="badge">—</span>
+        </div>
+        <p class="hint" data-i18n="online_apps_hint">都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「加入安装队列」，再在下面点「批量安装 / 更新队列」（电台正常开机、连着 USB）。</p>
+        <div class="actions">
+          <button id="btnPickRec" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_rec">选推荐</button>
+          <button id="btnPickAll" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_all">全选</button>
+          <button id="btnPickNone" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_none">全不选</button>
+        </div>
+        <div id="onlineAppsList" class="online-apps"></div>
+        <div class="actions">
+          <button id="btnOnlineApps" class="btn btn-primary" type="button" disabled data-i18n="btn_online_apps">把选中的加入安装队列</button>
+        </div>
+      </div>
       <div class="card">
         <div class="card-head">
           <div class="card-title" data-i18n="apps_title">小程序管理 (Overlay Apps · 46 槽位)</div>
@@ -609,7 +643,15 @@
           cal_hint: '<strong>正常开机模式（原厂固件与自定义固件均支持）：</strong>只读备份外置 Flash <code>0x020000–0x020FFF</code> 完整 4 KiB 出厂校准扇区（静噪、7 频段功率、电池、晶振校准）。建议首次刷机前务必备份保存。',
           btn_cal_read: '读取校准数据', btn_cal_save: '下载备份 (.bin)',
           prog_ready: '就绪', sec_console: '▾ 控制台日志', btn_copy: '复制', btn_clear: '清空',
-          no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。'
+          no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。',
+          online_fw_title: '最新发布的固件',
+          online_fw_hint: '不用自己下载文件：点「载入最新固件」，网页从固件仓库取编译好的版本并校验，再按下面的步骤让电台进入刷机模式、点「烧写主固件」。',
+          btn_online_fw: '载入最新固件', lnk_release: '发布页',
+          online_apps_title: '最新发布的小程序',
+          online_apps_hint: '都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「加入安装队列」，再在下面点「批量安装 / 更新队列」（电台正常开机、连着 USB）。',
+          btn_pick_rec: '选推荐', btn_pick_all: '全选', btn_pick_none: '全不选', btn_online_apps: '把选中的加入安装队列',
+          on_loading: '读取发布清单…', on_failed: '读不到发布清单', tag_k10: 'K10', tag_up: '上游', on_selected: '已选 {n} 个',
+          on_fw_btn: '载入 v{v} 固件', on_fetching: '下载中…'
         },
         en: {
           tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (46 Slots)', tab_cal: 'Calibration',
@@ -638,7 +680,15 @@
           cal_hint: '<strong>Normal Mode (Stock & Custom FW):</strong> Read-only backup of the 4 KiB factory calibration sector at <code>0x020000–0x020FFF</code>. Always back up before first flash.',
           btn_cal_read: 'Read Calibration', btn_cal_save: 'Download (.bin)',
           prog_ready: 'Ready', sec_console: '▾ Console Log', btn_copy: 'Copy', btn_clear: 'Clear',
-          no_serial: 'Web Serial API is not supported here. Please use desktop Chrome, Edge, or Opera.'
+          no_serial: 'Web Serial API is not supported here. Please use desktop Chrome, Edge, or Opera.',
+          online_fw_title: 'Latest released firmware',
+          online_fw_hint: 'No download needed: tap “Load latest firmware” and the page fetches the build from the firmware repository and checks it. Then put the radio into flashing mode as below and tap “Flash Main FW”.',
+          btn_online_fw: 'Load latest firmware', lnk_release: 'Releases',
+          online_apps_title: 'Latest released apps',
+          online_apps_hint: 'All built for the UV-K10 Pro in the firmware repository: “K10” marks apps written or changed for the K10, the others are upstream sources. Tick, tap “Add to queue”, then “Batch Install / Update” below (radio switched on normally, on USB).',
+          btn_pick_rec: 'Recommended', btn_pick_all: 'All', btn_pick_none: 'None', btn_online_apps: 'Add selected to queue',
+          on_loading: 'Reading the release list…', on_failed: 'Release list not available', tag_k10: 'K10', tag_up: 'upstream', on_selected: '{n} selected',
+          on_fw_btn: 'Load firmware v{v}', on_fetching: 'Downloading…'
         }
       };
       let lang = 'zh';
@@ -652,6 +702,7 @@
           else el.textContent = d[k];
         });
         if (!('serial' in navigator)) els.browserBanner.textContent = d.no_serial;
+        if (typeof renderOnline === 'function') renderOnline();
       }
 
       function hexToBytes(hex) {
@@ -884,6 +935,10 @@
       let appSlotsState = new Array(APP_SLOT_COUNT).fill(null);
       let calBytes = null;
       let busy = false;
+      const MANIFEST_URL = new URLSearchParams(location.search).get('manifest') ||
+        'https://f0c.github.io/uv-k10-pro-firmware-custom/manifest.json';
+      let manifest = null, manifestBase = null, manifestErr = null;
+      const onlinePicked = new Set();
       let abortReq = false;
       let activePort = null, activeReader = null, activeWriter = null, activeSession = null;
 
@@ -992,6 +1047,10 @@
         }
         els.btnAppsScan.disabled = !ok || busy;
         els.btnAppsAbort.disabled = !busy;
+        if (manifest) {
+          $('btnOnlineFw').disabled = busy;
+          $('btnOnlineApps').disabled = busy || onlinePicked.size === 0;
+        }
         els.btnAppsInstall.disabled = !ok || busy || appQueue.length === 0;
         els.btnAppsClearQueue.disabled = busy || appQueue.length === 0;
         els.btnCalRead.disabled = !ok || busy;
@@ -1917,6 +1976,122 @@
         }
         renderAppQueue();
       }
+
+      // ---- latest release from the firmware repository (GitHub Pages, same host: no CORS) ----
+      const tr = (k, vars = {}) => (I18N[lang][k] || k).replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '');
+
+      async function sha256Hex(buf) {
+        return bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)));
+      }
+      async function fetchVerified(entry) {
+        const url = new URL(entry.file, manifestBase);
+        const r = await fetch(url, { cache: 'no-cache' });
+        if (!r.ok) throw new Error(`${entry.file}: HTTP ${r.status}`);
+        const buf = new Uint8Array(await r.arrayBuffer());
+        if (buf.length !== entry.size) throw new Error(`${entry.file}: ${buf.length} B, expected ${entry.size} B`);
+        if (await sha256Hex(buf) !== entry.sha256) throw new Error(`${entry.file}: SHA-256 mismatch`);
+        return new File([buf], entry.file.split('/').pop(), { type: 'application/octet-stream' });
+      }
+      function onlineApps() {
+        if (!manifest) return [];
+        return manifest.apps.map((a, i) => ({ ...a, i })).sort((a, b) =>
+          (a.origin === 'k10' ? 0 : 1) - (b.origin === 'k10' ? 0 : 1) ||
+          (b.recommended ? 1 : 0) - (a.recommended ? 1 : 0) || a.name.localeCompare(b.name));
+      }
+      function renderOnline() {
+        const fwBadge = $('onlineFwBadge'), appsBadge = $('onlineAppsBadge'), list = $('onlineAppsList');
+        if (!fwBadge) return;
+        if (!manifest) {
+          const txt = manifestErr ? tr('on_failed') : tr('on_loading');
+          fwBadge.textContent = appsBadge.textContent = txt;
+          fwBadge.className = appsBadge.className = 'badge' + (manifestErr ? ' warn' : '');
+          $('btnOnlineFw').disabled = $('btnOnlineApps').disabled = true;
+          list.textContent = '';
+          return;
+        }
+        const ver = `v${manifest.version} · ${manifest.date.slice(0, 10)}`;
+        fwBadge.textContent = ver; fwBadge.className = 'badge ok';
+        appsBadge.textContent = `${ver} · ${tr('on_selected', { n: onlinePicked.size })}`; appsBadge.className = 'badge ok';
+        $('btnOnlineFw').textContent = tr('on_fw_btn', { v: manifest.version });
+        $('btnOnlineFw').disabled = busy;
+        $('btnOnlineApps').disabled = busy || onlinePicked.size === 0;
+        $('lnkRelease').href = `https://github.com/${manifest.repo}/releases/tag/${manifest.tag}`;
+        list.textContent = '';
+        for (const a of onlineApps()) {
+          const row = document.createElement('label');
+          row.className = 'online-app';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.checked = onlinePicked.has(a.i);
+          cb.addEventListener('change', () => { cb.checked ? onlinePicked.add(a.i) : onlinePicked.delete(a.i); renderOnline(); });
+          const mid = document.createElement('div');
+          const nm = document.createElement('div'); nm.className = 'oa-name';
+          nm.textContent = a.name + ' ';
+          const tag = document.createElement('span');
+          tag.className = 'badge' + (a.origin === 'k10' ? ' info' : '');
+          tag.textContent = a.origin === 'k10' ? tr('tag_k10') : tr('tag_up');
+          nm.appendChild(tag);
+          mid.appendChild(nm);
+          if (a.desc) {
+            const ds = document.createElement('div'); ds.className = 'oa-desc';
+            ds.textContent = a.desc[lang] || a.desc.en || '';
+            mid.appendChild(ds);
+          }
+          const meta = document.createElement('div'); meta.className = 'oa-meta';
+          meta.textContent = `${a.version} · ${(a.size / 1024).toFixed(1)} KiB`;
+          row.append(cb, mid, meta);
+          list.appendChild(row);
+        }
+      }
+      async function loadManifest() {
+        renderOnline();
+        try {
+          const r = await fetch(MANIFEST_URL, { cache: 'no-cache' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const m = await r.json();
+          if (m.schema !== 1 || !m.firmware || !Array.isArray(m.apps)) throw new Error('unknown manifest format');
+          manifest = m;
+          manifestBase = new URL('.', new URL(MANIFEST_URL, location.href));
+          onlinePicked.clear();
+          m.apps.forEach((a, i) => a.recommended && onlinePicked.add(i));
+          log(`发布清单 v${m.version}：固件 ${m.firmware.size} B，小程序 ${m.apps.length} 个（${MANIFEST_URL}）`, 'ok');
+        } catch (e) {
+          manifestErr = e;
+          log(`读不到发布清单 ${MANIFEST_URL}：${e.message}`, 'warn');
+        }
+        renderOnline();
+      }
+      async function loadOnlineFirmware() {
+        const btn = $('btnOnlineFw');
+        btn.disabled = true; btn.textContent = tr('on_fetching');
+        try {
+          const f = await fetchVerified(manifest.firmware);
+          log(`已下载并校验 ${f.name}（SHA-256 ${manifest.firmware.sha256.slice(0, 16)}…）`, 'ok');
+          await onFlashFile(f);
+        } catch (e) {
+          log(`下载固件失败：${e.message}`, 'err');
+        }
+        renderOnline();
+      }
+      async function queueOnlineApps() {
+        const btn = $('btnOnlineApps');
+        btn.disabled = true; btn.textContent = tr('on_fetching');
+        const files = [];
+        for (const a of onlineApps().filter(a => onlinePicked.has(a.i))) {
+          try { files.push(await fetchVerified(a)); }
+          catch (e) { log(`下载 ${a.name} 失败：${e.message}`, 'err'); }
+        }
+        await onAppFiles(files);
+        btn.textContent = tr('btn_online_apps');
+        renderOnline();
+      }
+      $('btnOnlineFw').addEventListener('click', loadOnlineFirmware);
+      $('btnOnlineApps').addEventListener('click', queueOnlineApps);
+      $('btnPickRec').addEventListener('click', () => {
+        onlinePicked.clear(); (manifest?.apps || []).forEach((a, i) => a.recommended && onlinePicked.add(i)); renderOnline();
+      });
+      $('btnPickAll').addEventListener('click', () => { (manifest?.apps || []).forEach((_, i) => onlinePicked.add(i)); renderOnline(); });
+      $('btnPickNone').addEventListener('click', () => { onlinePicked.clear(); renderOnline(); });
+      loadManifest();
 
       document.querySelectorAll('.tab').forEach(btn => {
         btn.addEventListener('click', () => {
