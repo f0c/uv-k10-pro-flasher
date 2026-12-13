@@ -251,6 +251,17 @@
     table.apps-table tr:last-child td { border-bottom: none; }
     .apps-summary { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 
+    .sstv-preview-wrap { display: none; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+    .sstv-preview-wrap.show { display: flex; }
+    #sstvCanvas {
+      width: 320px; max-width: 100%; height: auto;
+      border-radius: 8px; border: 1px solid var(--border); background: #000;
+      image-rendering: pixelated;
+    }
+    .sstv-controls { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; }
+    .sstv-mode-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+    .sstv-mode-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+
     .progress-wrap { display: flex; flex-direction: column; gap: 6px; }
     .progress-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-family: var(--mono); }
     .progress-track { width: 100%; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
@@ -310,6 +321,7 @@
       <button class="tab active" data-tab="flash" data-i18n="tab_flash">烧录固件</button>
       <button class="tab" data-tab="multiboot" data-i18n="tab_mb">5 槽位多启动</button>
       <button class="tab" data-tab="apps" data-i18n="tab_apps">小程序 (64槽)</button>
+      <button class="tab" data-tab="sstv" data-i18n="tab_sstv">SSTV 图片</button>
       <button class="tab" data-tab="cal" data-i18n="tab_cal">校准备份</button>
     </nav>
 
@@ -435,7 +447,7 @@
           <div class="card-title" data-i18n="online_apps_title">最新发布的小程序</div>
           <span id="onlineAppsBadge" class="badge">—</span>
         </div>
-        <p class="hint" data-i18n="online_apps_hint">都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「加入安装队列」，再在下面点「批量安装 / 更新队列」（电台正常开机、连着 USB）。</p>
+        <p class="hint" data-i18n="online_apps_hint">都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「下载并安装选中的小程序」，一步直接写入电台（电台正常开机、连着 USB）。</p>
         <div class="actions">
           <button id="btnPickRec" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_rec">选推荐</button>
           <button id="btnPickAll" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_all">全选</button>
@@ -443,7 +455,7 @@
         </div>
         <div id="onlineAppsList" class="online-apps"></div>
         <div class="actions">
-          <button id="btnOnlineApps" class="btn btn-primary" type="button" disabled data-i18n="btn_online_apps">把选中的加入安装队列</button>
+          <button id="btnOnlineApps" class="btn btn-primary" type="button" disabled data-i18n="btn_online_apps">下载并安装选中的小程序</button>
         </div>
       </div>
       <div class="card">
@@ -496,7 +508,51 @@
       </div>
     </section>
 
-    <!-- TAB 4: CALIBRATION BACKUP -->
+    <!-- TAB 4: SSTV COLOUR PICTURE (0x300000-0x31FFFF) -->
+    <section id="panel-sstv" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="sstv_title">SSTV 彩色图片 (SSTV · 0x300000)</div>
+          <div class="actions">
+            <span id="sstvStatusBadge" class="badge">—</span>
+            <button id="btnSstvCheck" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_sstv_check">检查电台图片</button>
+            <button id="btnSstvAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
+          </div>
+        </div>
+        <p class="hint" data-i18n="sstv_hint">
+          <strong>正常开机模式（固件 1.2.0 起）：</strong><code>SSTV</code> 小程序支持以全部 14 种模式（Robot、Martin、Scottie、PD）发射 320×240 彩色图片，读取外置 Flash <code>0x300000–0x31C20F</code>（115,216 B，<code>SPIC</code> 头 + BT.601 YCbCr 4:2:0）。选择任意本地图片即可自动缩放编码并上传；未上传或清除后将回退发射开机图。
+        </p>
+
+        <div id="sstvDropzone" class="dropzone" tabindex="0" role="button">
+          <div class="dropzone-main" data-i18n="sstv_drop_main">点击选择或拖拽图片 (JPG / PNG / WebP / BMP)</div>
+          <div class="dropzone-sub" data-i18n="sstv_drop_sub">在本地转换为 320×240 YCbCr 4:2:0（约 112.5 KiB），不上传至任何服务器</div>
+          <input id="sstvFileInput" type="file" accept="image/*" />
+        </div>
+
+        <div id="sstvPreviewWrap" class="sstv-preview-wrap">
+          <canvas id="sstvCanvas" width="320" height="240"></canvas>
+          <div class="sstv-controls">
+            <div class="sstv-mode-row">
+              <label><input type="radio" name="sstvFit" value="cover" checked /><span data-i18n="sstv_fit_cover">居中裁切填满 4:3</span></label>
+              <label><input type="radio" name="sstvFit" value="contain" /><span data-i18n="sstv_fit_contain">完整缩放（留黑边）</span></label>
+            </div>
+            <div id="sstvInfo" class="info-bar show">
+              <div class="info-row"><span class="info-key" data-i18n="lbl_file">文件</span><span id="sstvMetaFile">—</span></div>
+              <div class="info-row"><span class="info-key" data-i18n="lbl_sstv_src">原图尺寸</span><span id="sstvMetaSrc">—</span></div>
+              <div class="info-row"><span class="info-key" data-i18n="lbl_sstv_out">编码输出</span><span>320×240 YCbCr 4:2:0 · 115,216 B</span></div>
+              <div class="info-row"><span class="info-key">CRC-32</span><span id="sstvMetaCrc">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btnSstvUpload" class="btn btn-primary" type="button" disabled data-i18n="btn_sstv_upload">上传到电台 (0x300000)</button>
+          <button id="btnSstvClear" class="btn btn-danger" type="button" data-i18n="btn_sstv_clear">清除电台图片</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CALIBRATION BACKUP -->
     <section id="panel-cal" class="panel">
       <div class="card">
         <p class="hint" data-i18n="cal_hint">
@@ -586,6 +642,14 @@
 
       const ID_K10_HELLO = 0x02BC, ID_K10_HREP = 0x02BD;
       const ID_K10_READ  = 0x02C3, ID_K10_RREP = 0x02C4;
+      const ID_K10_WRITE = 0x02C5, ID_K10_WREP = 0x02C6;
+
+      const SAT_PIC_BASE    = 0x300000;
+      const SAT_PIC_MAGIC   = 0x43495053;
+      const SAT_PIC_W       = 320;
+      const SAT_PIC_H       = 240;
+      const SAT_PIC_HDR     = 16;
+      const SAT_PIC_PAYLOAD = 115200;
 
       const APP_BASE = 0x08002000;
       const APP_END  = 0x08020000;
@@ -626,7 +690,7 @@
         4: ['未完成写入', 'write not finished'], 5: ['大小越界', 'size out of range'], 6: ['CRC32 失败', 'CRC32 failed'], 7: ['VMA 不匹配', 'VMA mismatch'],
         8: ['鉴权失败', 'authentication failed'], 9: ['缺少固件能力位', 'firmware capability missing'], 10: ['链式跳转中止', 'chain jump aborted']
       });
-      const SHORTCUT_NAMES = { 0: '—', 1: 'FM', 2: 'Foxhunt', 3: 'Tonecall', 4: 'Beacon', 8: 'Beam' };
+      const SHORTCUT_NAMES = { 0: '—', 1: 'FM', 2: 'Foxhunt', 3: 'Tonecall', 4: 'Beacon', 5: 'APRS', 6: 'APRS Log', 8: 'Beam' };
 
       const XOR_TBL = new Uint8Array([
         0x16, 0x6c, 0x14, 0xe6, 0x2e, 0x91, 0x0d, 0x40,
@@ -642,7 +706,7 @@
 
       const I18N = {
         zh: {
-          tab_flash: '烧录固件', tab_mb: '5 槽位多启动', tab_apps: '小程序 (64槽)', tab_cal: '校准备份',
+          tab_flash: '烧录固件', tab_mb: '5 槽位多启动', tab_apps: '小程序 (64槽)', tab_sstv: 'SSTV 图片', tab_cal: '校准备份',
           st_idle: '未连接', st_busy: '通信中…', st_done: '完成', st_err: '出错',
           flash_hint: '<strong>阶段 1 · DFU 刷写主固件：</strong>连接 USB-C，关机状态下<strong>按住 PTT 开机</strong>直到屏幕出现进度条。支持 <code>f4hwn.k10.bin</code>（纯镜像或含片外资源的 <code>FWAT</code> 复合包）及官方 <code>_publish.bin</code>。',
           drop_main: '点击选择或拖拽 K10 固件 (.bin)',
@@ -665,6 +729,13 @@
           lbl_app_queue: '待安装队列', btn_apps_install: '批量安装 / 更新队列', btn_clear_queue: '清空队列',
           th_name: '名称', th_ver: '版本', th_size: '代码 / 资源', th_shortcut: '快捷键 / 标志', th_actions: '操作',
           apps_empty_hint: '点击“扫描 64 槽位”读取电台已安装的小程序',
+          sstv_title: 'SSTV 彩色图片 (SSTV · 0x300000)', btn_sstv_check: '检查电台图片',
+          sstv_hint: '<strong>正常开机模式（固件 1.2.0 起）：</strong><code>SSTV</code> 小程序支持以全部 14 种模式（Robot、Martin、Scottie、PD）发射 320×240 彩色图片，读取外置 Flash <code>0x300000–0x31C20F</code>（115,216 B，<code>SPIC</code> 头 + BT.601 YCbCr 4:2:0）。选择任意本地图片即可自动缩放编码并上传；未上传或清除后将回退发射开机图。',
+          sstv_drop_main: '点击选择或拖拽图片 (JPG / PNG / WebP / BMP)',
+          sstv_drop_sub: '在本地转换为 320×240 YCbCr 4:2:0（约 112.5 KiB），不上传至任何服务器',
+          sstv_fit_cover: '居中裁切填满 4:3', sstv_fit_contain: '完整缩放（留黑边）',
+          lbl_sstv_src: '原图尺寸', lbl_sstv_out: '编码输出',
+          btn_sstv_upload: '上传到电台 (0x300000)', btn_sstv_clear: '清除电台图片',
           cal_hint: '<strong>正常开机模式（原厂固件与自定义固件均支持）：</strong>只读备份外置 Flash <code>0x020000–0x020FFF</code> 完整 4 KiB 出厂校准扇区（静噪、7 频段功率、电池、晶振校准）。建议首次刷机前务必备份保存。',
           btn_cal_read: '读取校准数据', btn_cal_save: '下载备份 (.bin)',
           full_title: '整片备份 (4 MB)', btn_full_read: '整片备份', btn_full_save: '下载 (.bin)',
@@ -676,13 +747,13 @@
           online_fw_hint: '先在「校准备份」页备份校准数据。然后电台关机，<strong>按住 PTT 开机</strong>直到屏幕出现进度条，用 USB-C 线连上电脑，点<strong>「安装最新固件」</strong>：网页下载最新版本、校验后直接写入，一步完成。写完把电台关机再开机。',
           btn_online_fw: '安装最新固件', lnk_release: '发布页', adv_flash: '高级：选固件文件、检测设备、片外资源、中断续写',
           online_apps_title: '最新发布的小程序',
-          online_apps_hint: '都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「加入安装队列」，再在下面点「批量安装 / 更新队列」（电台正常开机、连着 USB）。',
-          btn_pick_rec: '选推荐', btn_pick_all: '全选', btn_pick_none: '全不选', btn_online_apps: '把选中的加入安装队列',
+          online_apps_hint: '都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「下载并安装选中的小程序」，一步直接写入电台（电台正常开机、连着 USB）。',
+          btn_pick_rec: '选推荐', btn_pick_all: '全选', btn_pick_none: '全不选', btn_online_apps: '下载并安装选中的小程序',
           on_loading: '读取发布清单…', on_failed: '读不到发布清单', tag_k10: 'K10', tag_up: '上游', on_selected: '已选 {n} 个',
           on_fw_btn: '安装最新固件 v{v}', on_fetching: '下载中…', on_fw_wait: '正在准备固件…'
         },
         en: {
-          tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (64 Slots)', tab_cal: 'Calibration',
+          tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (64 Slots)', tab_sstv: 'SSTV Picture', tab_cal: 'Calibration',
           st_idle: 'Idle', st_busy: 'Working…', st_done: 'Done', st_err: 'Error',
           flash_hint: '<strong>Stage 1 · DFU Flash:</strong> Connect USB-C and <strong>hold PTT while powering on</strong> until the progress bar appears. Supports <code>f4hwn.k10.bin</code> (raw or <code>FWAT</code> release package with external assets) & stock <code>_publish.bin</code>.',
           drop_main: 'Click or drag K10 firmware (.bin)',
@@ -705,6 +776,13 @@
           lbl_app_queue: 'Install Queue', btn_apps_install: 'Batch Install / Update', btn_clear_queue: 'Clear Queue',
           th_name: 'Name', th_ver: 'Version', th_size: 'Code / Assets', th_shortcut: 'Shortcut / Flags', th_actions: 'Actions',
           apps_empty_hint: 'Click "Scan 64 Slots" to read installed apps from the radio',
+          sstv_title: 'SSTV Colour Picture (SSTV · 0x300000)', btn_sstv_check: 'Check Radio Picture',
+          sstv_hint: '<strong>Normal Mode (firmware 1.2.0+):</strong> The <code>SSTV</code> app transmits 320×240 colour pictures in all 14 modes (Robot, Martin, Scottie, PD) from external flash <code>0x300000–0x31C20F</code> (115,216 B: <code>SPIC</code> header + BT.601 YCbCr 4:2:0). Choose any local image to convert and upload; if absent or cleared, SSTV falls back to the boot logo.',
+          sstv_drop_main: 'Click or drag an image (JPG / PNG / WebP / BMP)',
+          sstv_drop_sub: 'Converted locally to 320×240 YCbCr 4:2:0 (~112.5 KiB); nothing leaves your browser',
+          sstv_fit_cover: 'Crop to fill 4:3', sstv_fit_contain: 'Fit inside (letterbox)',
+          lbl_sstv_src: 'Source size', lbl_sstv_out: 'Encoded output',
+          btn_sstv_upload: 'Upload to Radio (0x300000)', btn_sstv_clear: 'Clear Radio Picture',
           cal_hint: '<strong>Normal Mode (Stock & Custom FW):</strong> Read-only backup of the 4 KiB factory calibration sector at <code>0x020000–0x020FFF</code>. Always back up before first flash.',
           btn_cal_read: 'Read Calibration', btn_cal_save: 'Download (.bin)',
           full_title: 'Full backup (4 MB)', btn_full_read: 'Full backup', btn_full_save: 'Download (.bin)',
@@ -716,8 +794,8 @@
           online_fw_hint: 'Back up the calibration first (Calibration tab). Then switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect it over USB-C and click <strong>Install latest firmware</strong>: the page downloads the latest build, checks it and writes it in one go. Switch the radio off and on when it is done.',
           btn_online_fw: 'Install latest firmware', lnk_release: 'Releases', adv_flash: 'Advanced: firmware file, probe, assets, resume',
           online_apps_title: 'Latest released apps',
-          online_apps_hint: 'All built for the UV-K10 Pro in the firmware repository: “K10” marks apps written or changed for the K10, the others are upstream sources. Tick, tap “Add to queue”, then “Batch Install / Update” below (radio switched on normally, on USB).',
-          btn_pick_rec: 'Recommended', btn_pick_all: 'All', btn_pick_none: 'None', btn_online_apps: 'Add selected to queue',
+          online_apps_hint: 'All built for the UV-K10 Pro in the firmware repository: “K10” marks apps written or changed for the K10, the others are upstream sources. Tick and click “Download & install selected” to download, verify and write straight to the radio in one step (radio switched on normally, on USB).',
+          btn_pick_rec: 'Recommended', btn_pick_all: 'All', btn_pick_none: 'None', btn_online_apps: 'Download & install selected',
           on_loading: 'Reading the release list…', on_failed: 'Release list not available', tag_k10: 'K10', tag_up: 'upstream', on_selected: '{n} selected',
           on_fw_btn: 'Install latest firmware v{v}', on_fetching: 'Downloading…', on_fw_wait: 'Preparing the firmware…'
         }
@@ -959,6 +1037,11 @@
         appQueueBox: $('appQueueBox'), appQueueSummary: $('appQueueSummary'), appQueueList: $('appQueueList'),
         btnAppsInstall: $('btnAppsInstall'), btnAppsClearQueue: $('btnAppsClearQueue'),
         appsStats: $('appsStats'), appsTableBody: $('appsTableBody'),
+        sstvStatusBadge: $('sstvStatusBadge'), btnSstvCheck: $('btnSstvCheck'), btnSstvAbort: $('btnSstvAbort'),
+        sstvDropzone: $('sstvDropzone'), sstvFileInput: $('sstvFileInput'),
+        sstvPreviewWrap: $('sstvPreviewWrap'), sstvCanvas: $('sstvCanvas'),
+        sstvMetaFile: $('sstvMetaFile'), sstvMetaSrc: $('sstvMetaSrc'), sstvMetaCrc: $('sstvMetaCrc'),
+        btnSstvUpload: $('btnSstvUpload'), btnSstvClear: $('btnSstvClear'),
         btnCalRead: $('btnCalRead'), btnCalSave: $('btnCalSave'), calInfo: $('calInfo'),
         calFw: $('calFw'), calBat: $('calBat'), calHash: $('calHash'),
         progressLabel: $('progressLabel'), progressPct: $('progressPct'), progressFill: $('progressFill'),
@@ -970,6 +1053,8 @@
       let mbParsed = [null, null, null, null, null];
       let appQueue = [];
       let appSlotsState = new Array(APP_SLOT_COUNT).fill(null);
+      let sstvSourceImg = null;
+      let sstvEncoded = null;
       let calBytes = null;
       let busy = false;
       const MANIFEST_URL = new URLSearchParams(location.search).get('manifest') ||
@@ -1088,10 +1173,14 @@
         ['btnStockEn', 'btnStockZh'].forEach(id => { const b = $(id); if (b) b.disabled = !ok || busy || !(stockFiles && stockFiles[id]); });
         if (manifest) {
           $('btnOnlineFw').disabled = busy || !onlineFwFile || !('serial' in navigator);
-          $('btnOnlineApps').disabled = busy || onlinePicked.size === 0;
+          $('btnOnlineApps').disabled = !ok || busy || onlinePicked.size === 0;
         }
         els.btnAppsInstall.disabled = !ok || busy || appQueue.length === 0;
         els.btnAppsClearQueue.disabled = busy || appQueue.length === 0;
+        els.btnSstvCheck.disabled = !ok || busy;
+        els.btnSstvAbort.disabled = !busy;
+        els.btnSstvUpload.disabled = !ok || busy || !sstvEncoded;
+        els.btnSstvClear.disabled = !ok || busy;
         els.btnCalRead.disabled = !ok || busy;
         els.btnCalSave.disabled = busy || !calBytes;
         $('btnFullRead').disabled = !ok || busy;
@@ -1674,6 +1763,71 @@
         }
       }
 
+      async function installAppList(io, ts, slots, list, progBase, progSpan) {
+        const span = progSpan / list.length;
+        for (let i = 0; i < list.length; i++) {
+          const app = list[i];
+          let target = slots.findIndex(x => x && x.name === app.name);
+          const isUpdate = (target >= 0);
+          if (target < 0) target = slots.findIndex(x => !x);
+          if (target < 0) throw new Error(L(`没有空闲小程序槽位（已满 ${APP_SLOT_COUNT} 个）`, `No free app slot (all ${APP_SLOT_COUNT} used)`));
+
+          const baseP = progBase + i * span;
+          log(`[${L('App 槽', 'App slot')} ${target}] ${isUpdate ? L('更新(保留配置)', 'updating (settings kept)') : L('安装', 'installing')} ${app.name} ${app.version} (${app.codeSize}B code, ${app.assetSize}B assets)…`, 'info');
+
+          const ep = new Uint8Array(10);
+          const edv = new DataView(ep.buffer);
+          edv.setUint16(0, ID_AP_ERASE, true); edv.setUint16(2, 6, true);
+          ep[4] = target; ep[5] = isUpdate ? 0 : 1; edv.setUint32(6, ts, true);
+          const er = await sendAndWait(io, ep, 'k5', ID_AP_EREP, 5000);
+          if (er[1] !== 0) throw new Error(L(`槽位 ${target} 擦除失败: `, `Slot ${target} erase failed: `) + (APP_ERR[er[1]] || er[1]));
+
+          const writeBlock = async (baseOff, data) => {
+            for (let off = 0; off < data.length; off += CHUNK_SIZE) {
+              if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+              const chunk = data.subarray(off, Math.min(off + CHUNK_SIZE, data.length));
+              const wp = new Uint8Array(16 + chunk.length);
+              const wdv = new DataView(wp.buffer);
+              wdv.setUint16(0, ID_AP_WRITE, true); wdv.setUint16(2, 12 + chunk.length, true);
+              wp[4] = target; wp[5] = 0; wdv.setUint32(6, baseOff + off, true);
+              wdv.setUint16(10, chunk.length, true); wdv.setUint32(12, ts, true);
+              wp.set(chunk, 16);
+              const wr = await sendAndWait(io, wp, 'k5', ID_AP_WREP, 4000);
+              if (wr[1] !== 0) throw new Error(L(`槽位 ${target} 写入失败: `, `Slot ${target} write failed: `) + (APP_ERR[wr[1]] || wr[1]));
+            }
+          };
+
+          setProgress(baseP + span * 0.2, L(`写入 ${app.name} 代码…`, `Writing ${app.name} code…`));
+          await writeBlock(APP_CODE_OFFSET, app.code);
+
+          if (app.assetSize > 0) {
+            setProgress(baseP + span * 0.65, L(`写入 ${app.name} 资源…`, `Writing ${app.name} assets…`));
+            await writeBlock(APP_ASSET_OFFSET, app.assets);
+          }
+
+          setProgress(baseP + span * 0.85, L(`提交 ${app.name} 头信息…`, `Committing ${app.name}…`));
+          await writeBlock(0, app.header);
+
+          const vp = new Uint8Array(6);
+          const vdv = new DataView(vp.buffer);
+          vdv.setUint16(0, ID_AP_VALID, true); vdv.setUint16(2, 2, true);
+          vp[4] = target; vp[5] = 0;
+          const vr = await sendAndWait(io, vp, 'k5', ID_AP_VREP, 4000);
+          if (vr[1] !== 0) {
+            log(L(`[App 槽 ${target}] ${app.name} 校验警告：${APP_ERR[vr[1]] || vr[1]}（可能非 K10 构建或能力不匹配）`, `[App slot ${target}] ${app.name} check warning: ${APP_ERR[vr[1]] || vr[1]} (maybe not a K10 build, or a capability is missing)`), 'warn');
+          } else {
+            log(L(`[App 槽 ${target}] ${app.name} ${app.version} 安装成功！`, `[App slot ${target}] ${app.name} ${app.version} installed.`), 'ok');
+          }
+          slots[target] = {
+            slot: target, name: app.name, version: app.version,
+            codeSize: app.codeSize, assetSize: app.assetSize,
+            flags: app.flags, shortcut: app.shortcut
+          };
+        }
+        appSlotsState = slots;
+        renderAppsTable();
+      }
+
       async function runAppsBatchInstall() {
         if (busy || appQueue.length === 0) return;
         busy = true; abortReq = false; updateButtons();
@@ -1683,70 +1837,7 @@
           const io = await openSerial(true);
           const { ts } = await k5Handshake(io);
           const slots = await scanAllAppSlots(io, 2, 18);
-
-          const span = 80 / appQueue.length;
-          for (let i = 0; i < appQueue.length; i++) {
-            const app = appQueue[i];
-            let target = slots.findIndex(x => x && x.name === app.name);
-            const isUpdate = (target >= 0);
-            if (target < 0) target = slots.findIndex(x => !x);
-            if (target < 0) throw new Error(L(`没有空闲小程序槽位（已满 ${APP_SLOT_COUNT} 个）`, `No free app slot (all ${APP_SLOT_COUNT} used)`));
-
-            const baseP = 20 + i * span;
-            log(`[${L('App 槽', 'App slot')} ${target}] ${isUpdate ? L('更新(保留配置)', 'updating (settings kept)') : L('安装', 'installing')} ${app.name} ${app.version} (${app.codeSize}B code, ${app.assetSize}B assets)…`, 'info');
-
-            const ep = new Uint8Array(10);
-            const edv = new DataView(ep.buffer);
-            edv.setUint16(0, ID_AP_ERASE, true); edv.setUint16(2, 6, true);
-            ep[4] = target; ep[5] = isUpdate ? 0 : 1; edv.setUint32(6, ts, true);
-            const er = await sendAndWait(io, ep, 'k5', ID_AP_EREP, 5000);
-            if (er[1] !== 0) throw new Error(L(`槽位 ${target} 擦除失败: `, `Slot ${target} erase failed: `) + (APP_ERR[er[1]] || er[1]));
-
-            const writeBlock = async (baseOff, data) => {
-              for (let off = 0; off < data.length; off += CHUNK_SIZE) {
-                if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
-                const chunk = data.subarray(off, Math.min(off + CHUNK_SIZE, data.length));
-                const wp = new Uint8Array(16 + chunk.length);
-                const wdv = new DataView(wp.buffer);
-                wdv.setUint16(0, ID_AP_WRITE, true); wdv.setUint16(2, 12 + chunk.length, true);
-                wp[4] = target; wp[5] = 0; wdv.setUint32(6, baseOff + off, true);
-                wdv.setUint16(10, chunk.length, true); wdv.setUint32(12, ts, true);
-                wp.set(chunk, 16);
-                const wr = await sendAndWait(io, wp, 'k5', ID_AP_WREP, 4000);
-                if (wr[1] !== 0) throw new Error(L(`槽位 ${target} 写入失败: `, `Slot ${target} write failed: `) + (APP_ERR[wr[1]] || wr[1]));
-              }
-            };
-
-            setProgress(baseP + span * 0.2, L(`写入 ${app.name} 代码…`, `Writing ${app.name} code…`));
-            await writeBlock(APP_CODE_OFFSET, app.code);
-
-            if (app.assetSize > 0) {
-              setProgress(baseP + span * 0.65, L(`写入 ${app.name} 资源…`, `Writing ${app.name} assets…`));
-              await writeBlock(APP_ASSET_OFFSET, app.assets);
-            }
-
-            setProgress(baseP + span * 0.85, L(`提交 ${app.name} 头信息…`, `Committing ${app.name}…`));
-            await writeBlock(0, app.header);
-
-            const vp = new Uint8Array(6);
-            const vdv = new DataView(vp.buffer);
-            vdv.setUint16(0, ID_AP_VALID, true); vdv.setUint16(2, 2, true);
-            vp[4] = target; vp[5] = 0;
-            const vr = await sendAndWait(io, vp, 'k5', ID_AP_VREP, 4000);
-            if (vr[1] !== 0) {
-              log(L(`[App 槽 ${target}] ${app.name} 校验警告：${APP_ERR[vr[1]] || vr[1]}（可能非 K10 构建或能力不匹配）`, `[App slot ${target}] ${app.name} check warning: ${APP_ERR[vr[1]] || vr[1]} (maybe not a K10 build, or a capability is missing)`), 'warn');
-            } else {
-              log(L(`[App 槽 ${target}] ${app.name} ${app.version} 安装成功！`, `[App slot ${target}] ${app.name} ${app.version} installed.`), 'ok');
-            }
-            slots[target] = {
-              slot: target, name: app.name, version: app.version,
-              codeSize: app.codeSize, assetSize: app.assetSize,
-              flags: app.flags, shortcut: app.shortcut
-            };
-          }
-
-          appSlotsState = slots;
-          renderAppsTable();
+          await installAppList(io, ts, slots, appQueue, 20, 80);
           appQueue = [];
           renderAppQueue();
           setProgress(100, L('小程序批量安装完成', 'Apps installed'), 'ok');
@@ -1828,6 +1919,223 @@
           setProgress(100, L(`已备份 ${a.download}`, `Backed up ${a.download}`), 'ok');
           setStatus('ok', I18N[lang].st_done);
           log(L(`已从槽位 ${slot} 备份小程序：${a.download} (${blobBytes.length} B)`, `Backed up the app in slot ${slot}: ${a.download} (${blobBytes.length} B)`), 'ok');
+        } catch (e) {
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons();
+        }
+      }
+
+      function clampByte(v) { return v < 0 ? 0 : (v > 255 ? 255 : Math.round(v)); }
+
+      function encodeSstvFromSource() {
+        if (!sstvSourceImg) return;
+        const canvas = els.sstvCanvas;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const fit = document.querySelector('input[name=sstvFit]:checked')?.value || 'cover';
+        const sw = sstvSourceImg.naturalWidth || sstvSourceImg.width;
+        const sh = sstvSourceImg.naturalHeight || sstvSourceImg.height;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, SAT_PIC_W, SAT_PIC_H);
+        if (fit === 'cover') {
+          const scale = Math.max(SAT_PIC_W / sw, SAT_PIC_H / sh);
+          const dw = sw * scale, dh = sh * scale;
+          ctx.drawImage(sstvSourceImg, (SAT_PIC_W - dw) / 2, (SAT_PIC_H - dh) / 2, dw, dh);
+        } else {
+          const scale = Math.min(SAT_PIC_W / sw, SAT_PIC_H / sh);
+          const dw = sw * scale, dh = sh * scale;
+          ctx.drawImage(sstvSourceImg, (SAT_PIC_W - dw) / 2, (SAT_PIC_H - dh) / 2, dw, dh);
+        }
+        const rgba = ctx.getImageData(0, 0, SAT_PIC_W, SAT_PIC_H).data;
+        const payload = new Uint8Array(SAT_PIC_PAYLOAD);
+        for (let p = 0; p < 120; p++) {
+          const y0 = p * 2, y1 = y0 + 1, base = p * 960;
+          for (let x = 0; x < SAT_PIC_W; x++) {
+            const i0 = (y0 * SAT_PIC_W + x) * 4;
+            const i1 = (y1 * SAT_PIC_W + x) * 4;
+            payload[base + x] = clampByte(0.299 * rgba[i0] + 0.587 * rgba[i0 + 1] + 0.114 * rgba[i0 + 2]);
+            payload[base + 320 + x] = clampByte(0.299 * rgba[i1] + 0.587 * rgba[i1 + 1] + 0.114 * rgba[i1 + 2]);
+          }
+          for (let q = 0; q < 160; q++) {
+            const x0 = q * 2, x1 = x0 + 1;
+            const a = (y0 * SAT_PIC_W + x0) * 4, b = (y0 * SAT_PIC_W + x1) * 4;
+            const c = (y1 * SAT_PIC_W + x0) * 4, d = (y1 * SAT_PIC_W + x1) * 4;
+            const r = (rgba[a] + rgba[b] + rgba[c] + rgba[d]) * 0.25;
+            const g = (rgba[a + 1] + rgba[b + 1] + rgba[c + 1] + rgba[d + 1]) * 0.25;
+            const bl = (rgba[a + 2] + rgba[b + 2] + rgba[c + 2] + rgba[d + 2]) * 0.25;
+            payload[base + 640 + q] = clampByte(128 - 0.168736 * r - 0.331264 * g + 0.5 * bl);
+            payload[base + 800 + q] = clampByte(128 + 0.5 * r - 0.418688 * g - 0.081312 * bl);
+          }
+        }
+        const crc = crc32_ieee(payload);
+        const header = new Uint8Array(SAT_PIC_HDR);
+        const hdv = new DataView(header.buffer);
+        hdv.setUint32(0, SAT_PIC_MAGIC, true);
+        hdv.setUint16(4, SAT_PIC_W, true);
+        hdv.setUint16(6, SAT_PIC_H, true);
+        hdv.setUint32(8, crc, true);
+        hdv.setUint32(12, SAT_PIC_PAYLOAD, true);
+        sstvEncoded = { header, payload, crc };
+        els.sstvMetaCrc.textContent = hex32(crc);
+        els.sstvPreviewWrap.classList.add('show');
+        updateButtons();
+      }
+
+      function onSstvImageFile(file) {
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          sstvSourceImg = img;
+          els.sstvMetaFile.textContent = file.name;
+          els.sstvMetaSrc.textContent = `${img.naturalWidth} × ${img.naturalHeight}`;
+          encodeSstvFromSource();
+          log(L(`已加载 SSTV 图片：${file.name} (${img.naturalWidth}×${img.naturalHeight} → 320×240, CRC32=${hex32(sstvEncoded.crc)})`, `Loaded SSTV picture: ${file.name} (${img.naturalWidth}×${img.naturalHeight} → 320×240, CRC32=${hex32(sstvEncoded.crc)})`), 'ok');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          log(L(`无法解码图片：${file.name}`, `Could not decode image: ${file.name}`), 'err');
+        };
+        img.src = url;
+      }
+
+      async function k10Handshake(io) {
+        const sessionId = 0x4B313050;
+        const utc = (Math.floor(Date.now() / 1000)) >>> 0;
+        const hello = new Uint8Array(16);
+        const hdv = new DataView(hello.buffer);
+        hdv.setUint16(0, ID_K10_HELLO, true); hdv.setUint16(2, 12, true);
+        hdv.setUint32(4, sessionId, true); hdv.setUint32(8, utc, true);
+        const hr = await sendAndWait(io, hello, 'plain8408', ID_K10_HREP, 3000);
+        return { sessionId, fwStr: cstr(hr, 0, 16) };
+      }
+
+      async function k10ReadBlock(io, sessionId, addr, len) {
+        const req = new Uint8Array(16);
+        const rdv = new DataView(req.buffer);
+        rdv.setUint16(0, ID_K10_READ, true); rdv.setUint16(2, 12, true);
+        rdv.setUint32(4, addr, true); rdv.setUint16(8, len, true);
+        rdv.setUint16(10, 0, true); rdv.setUint32(12, sessionId, true);
+        for (let t = 0; t < 3; t++) {
+          try {
+            const rr = await sendAndWait(io, req, 'plain8408', ID_K10_RREP, 2000);
+            if (u32LE(rr, 0) === addr && u16LE(rr, 4) === len) return rr.subarray(8, 8 + len);
+          } catch (_) {}
+        }
+        throw new Error(L(`读取 0x${addr.toString(16).toUpperCase()} 失败（需固件 1.2.0 起）`, `Reading 0x${addr.toString(16).toUpperCase()} failed (requires firmware 1.2.0+)`));
+      }
+
+      async function k10WriteBlock(io, sessionId, addr, chunk) {
+        const req = new Uint8Array(16 + chunk.length);
+        const rdv = new DataView(req.buffer);
+        rdv.setUint16(0, ID_K10_WRITE, true); rdv.setUint16(2, 12 + chunk.length, true);
+        rdv.setUint32(4, addr, true); rdv.setUint16(8, chunk.length, true);
+        rdv.setUint16(10, 0, true); rdv.setUint32(12, sessionId, true);
+        req.set(chunk, 16);
+        for (let t = 0; t < 3; t++) {
+          try {
+            const wr = await sendAndWait(io, req, 'plain8408', ID_K10_WREP, 4000);
+            if (wr.length >= 4 && u32LE(wr, 0) === addr) return;
+          } catch (_) {}
+        }
+        throw new Error(L(`写入 0x${addr.toString(16).toUpperCase()} 失败（请确认固件 >= 1.2.0）`, `Writing 0x${addr.toString(16).toUpperCase()} failed (requires firmware 1.2.0+)`));
+      }
+
+      function parseSpicHeader(hdr) {
+        if (hdr.length < SAT_PIC_HDR) return null;
+        const magic = u32LE(hdr, 0), w = u16LE(hdr, 4), h = u16LE(hdr, 6), crc = u32LE(hdr, 8), len = u32LE(hdr, 12);
+        if (magic !== SAT_PIC_MAGIC || w !== SAT_PIC_W || h !== SAT_PIC_H || len !== SAT_PIC_PAYLOAD) return null;
+        return { w, h, crc, len };
+      }
+
+      async function runSstvCheck() {
+        if (busy) return;
+        busy = true; abortReq = false; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
+        try {
+          const io = await openSerial(false);
+          const { sessionId, fwStr } = await k10Handshake(io);
+          log(L(`SSTV 图片检查：已连接 ${fwStr}`, `SSTV picture check: connected (${fwStr})`), 'ok');
+          setProgress(50, L('读取 0x300000 图片头…', 'Reading picture header at 0x300000…'));
+          const hdr = await k10ReadBlock(io, sessionId, SAT_PIC_BASE, SAT_PIC_HDR);
+          const info = parseSpicHeader(hdr);
+          if (info) {
+            els.sstvStatusBadge.className = 'badge ok';
+            els.sstvStatusBadge.textContent = `320×240 · CRC ${hex32(info.crc).slice(2)}`;
+            log(L(`电台已存有有效 SSTV 彩色图片：320×240, 115,200 B, CRC-32=${hex32(info.crc)}`, `Valid SSTV colour picture found on radio: 320×240, 115,200 B, CRC-32=${hex32(info.crc)}`), 'ok');
+          } else {
+            els.sstvStatusBadge.className = 'badge';
+            els.sstvStatusBadge.textContent = L('无图片（开机图）', 'Empty (boot logo)');
+            log(L('0x300000 处无有效 SPIC 图片头，SSTV 小程序将回退发射开机图。', 'No valid SPIC header at 0x300000; SSTV will fall back to the boot logo.'), 'info');
+          }
+          setProgress(100, L('检查完成', 'Check complete'), 'ok');
+          setStatus('ok', I18N[lang].st_done);
+        } catch (e) {
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons();
+        }
+      }
+
+      async function runSstvUpload() {
+        if (busy || !sstvEncoded) return;
+        busy = true; abortReq = false; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
+        try {
+          const io = await openSerial(false);
+          const { sessionId, fwStr } = await k10Handshake(io);
+          log(L(`开始上传 SSTV 彩色图片到 0x300000（固件：${fwStr}）…`, `Uploading SSTV colour picture to 0x300000 (firmware: ${fwStr})…`), 'info');
+          const { header, payload, crc } = sstvEncoded;
+          const t0 = performance.now();
+          for (let off = 0; off < payload.length; off += CHUNK_SIZE) {
+            if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+            const chunk = payload.subarray(off, Math.min(off + CHUNK_SIZE, payload.length));
+            await k10WriteBlock(io, sessionId, SAT_PIC_BASE + SAT_PIC_HDR + off, chunk);
+            if ((off & 0x3FF) === 0 || off + chunk.length === payload.length) {
+              const done = off + chunk.length;
+              setProgress((done / payload.length) * 96, L(`写入图片数据 ${done.toLocaleString()} / ${payload.length.toLocaleString()} B`, `Writing image data ${done.toLocaleString()} / ${payload.length.toLocaleString()} B`));
+            }
+          }
+          setProgress(98, L('写入 SPIC 头并校验…', 'Writing SPIC header & verifying…'));
+          await k10WriteBlock(io, sessionId, SAT_PIC_BASE, header);
+          const verify = parseSpicHeader(await k10ReadBlock(io, sessionId, SAT_PIC_BASE, SAT_PIC_HDR));
+          if (!verify || verify.crc !== crc) throw new Error(L('回读 SPIC 头校验不匹配', 'Read-back SPIC header verification mismatch'));
+          const dt = ((performance.now() - t0) / 1000).toFixed(1);
+          els.sstvStatusBadge.className = 'badge ok';
+          els.sstvStatusBadge.textContent = `320×240 · CRC ${hex32(crc).slice(2)}`;
+          setProgress(100, L(`SSTV 图片上传完成 (${dt}s)`, `SSTV picture uploaded (${dt} s)`), 'ok');
+          setStatus('ok', I18N[lang].st_done);
+          log(L(`SSTV 彩色图片上传并校验完成 (115,216 B, ${dt}s, CRC-32=${hex32(crc)})！在 SSTV 小程序中按 MENU 即可发射彩色 SSTV。`, `SSTV colour picture uploaded and verified (115,216 B, ${dt} s, CRC-32=${hex32(crc)}). Press MENU in the SSTV app to transmit.`), 'ok');
+        } catch (e) {
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons();
+        }
+      }
+
+      async function runSstvClear() {
+        if (busy) return;
+        if (!confirm(L('确认清除 0x300000 处的 SSTV 图片？（清除后 SSTV 小程序将回退发射开机图）', 'Clear the SSTV picture at 0x300000? (SSTV will fall back to the boot logo.)'))) return;
+        busy = true; abortReq = false; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
+        try {
+          const io = await openSerial(false);
+          const { sessionId } = await k10Handshake(io);
+          setProgress(50, L('清除 0x300000 图片头…', 'Clearing header at 0x300000…'));
+          const blank = new Uint8Array(SAT_PIC_HDR).fill(0xFF);
+          await k10WriteBlock(io, sessionId, SAT_PIC_BASE, blank);
+          els.sstvStatusBadge.className = 'badge';
+          els.sstvStatusBadge.textContent = L('无图片（开机图）', 'Empty (boot logo)');
+          setProgress(100, L('电台 SSTV 图片已清除', 'SSTV picture cleared'), 'ok');
+          setStatus('ok', I18N[lang].st_done);
+          log(L('已清除 0x300000 图片头，SSTV 小程序将回退发射开机图。', 'Cleared SPIC header at 0x300000; SSTV will fall back to the boot logo.'), 'ok');
         } catch (e) {
           handleSessionError(e);
         } finally {
@@ -2125,7 +2433,7 @@
         appsBadge.textContent = `${ver} · ${tr('on_selected', { n: onlinePicked.size })}`; appsBadge.className = 'badge ok';
         $('btnOnlineFw').textContent = onlineFwFile ? tr('on_fw_btn', { v: manifest.version }) : tr('on_fw_wait');
         $('btnOnlineFw').disabled = busy || !onlineFwFile || !('serial' in navigator);
-        $('btnOnlineApps').disabled = busy || onlinePicked.size === 0;
+        $('btnOnlineApps').disabled = busy || onlinePicked.size === 0 || !('serial' in navigator);
         $('lnkRelease').href = `https://github.com/${manifest.repo}/releases/tag/${manifest.tag}`;
         list.textContent = '';
         for (const a of onlineApps()) {
@@ -2200,17 +2508,41 @@
         }
         renderOnline();
       }
-      async function queueOnlineApps() {
-        const btn = $('btnOnlineApps');
-        btn.disabled = true; btn.textContent = tr('on_fetching');
-        const files = [];
-        for (const a of onlineApps().filter(a => onlinePicked.has(a.i))) {
-          try { files.push(await fetchVerified(a)); }
-          catch (e) { log(L(`下载 ${a.name} 失败：${e.message}`, `${a.name} download failed: ${e.message}`), 'err'); }
+      async function installOnlineApps() {
+        if (busy || onlinePicked.size === 0 || !('serial' in navigator)) return;
+        const picked = onlineApps().filter(a => onlinePicked.has(a.i));
+        if (picked.length === 0) return;
+        busy = true; abortReq = false; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
+        try {
+          /* Request the serial port first while still inside the click gesture */
+          const io = await openSerial(true);
+          const list = [];
+          for (let i = 0; i < picked.length; i++) {
+            if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+            const a = picked[i];
+            setProgress((i / picked.length) * 18, L(`下载并校验 ${a.name} (${i + 1}/${picked.length})…`, `Downloading & verifying ${a.name} (${i + 1}/${picked.length})…`));
+            try {
+              const file = await fetchVerified(a);
+              const parsed = parseAppFile(file, new Uint8Array(await file.arrayBuffer()));
+              list.push(parsed);
+            } catch (e) {
+              log(L(`跳过 ${a.name}：${e.message}`, `Skipped ${a.name}: ${e.message}`), 'err');
+            }
+          }
+          if (list.length === 0) throw new Error(L('没有可安装的在线小程序', 'No online apps available to install'));
+          const { ts } = await k5Handshake(io);
+          const slots = await scanAllAppSlots(io, 18, 12);
+          await installAppList(io, ts, slots, list, 30, 70);
+          setProgress(100, L(`已安装 ${list.length} 个小程序`, `Installed ${list.length} apps`), 'ok');
+          setStatus('ok', I18N[lang].st_done);
+        } catch (e) {
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons(); renderOnline();
         }
-        await onAppFiles(files);
-        btn.textContent = tr('btn_online_apps');
-        renderOnline();
       }
       /* stock firmware (raw images unpacked from the manufacturer's _publish.bin), hosted next to this page */
       const STOCK_FW = {
@@ -2241,7 +2573,7 @@
       }
       Object.keys(STOCK_FW).forEach(id => $(id).addEventListener('click', () => installStock(id)));
       $('btnOnlineFw').addEventListener('click', installOnlineFirmware);
-      $('btnOnlineApps').addEventListener('click', queueOnlineApps);
+      $('btnOnlineApps').addEventListener('click', installOnlineApps);
       $('btnPickRec').addEventListener('click', () => {
         onlinePicked.clear(); (manifest?.apps || []).forEach((a, i) => a.recommended && onlinePicked.add(i)); renderOnline();
       });
@@ -2269,6 +2601,8 @@
 
       wireDrop(els.dropzone, els.fileInput, fs => fs && fs[0] && onFlashFile(fs[0]));
       wireDrop(els.appDropzone, els.appFileInput, fs => onAppFiles(fs));
+      wireDrop(els.sstvDropzone, els.sstvFileInput, fs => fs && fs[0] && onSstvImageFile(fs[0]));
+      document.querySelectorAll('input[name=sstvFit]').forEach(r => r.addEventListener('change', encodeSstvFromSource));
 
       els.btnFlash.addEventListener('click', () => runDfu(true));
       els.btnProbe.addEventListener('click', () => runDfu(false));
@@ -2276,6 +2610,10 @@
       els.btnAbort.addEventListener('click', doAbort);
       els.btnMbAbort.addEventListener('click', doAbort);
       els.btnAppsAbort.addEventListener('click', doAbort);
+      els.btnSstvAbort.addEventListener('click', doAbort);
+      els.btnSstvCheck.addEventListener('click', runSstvCheck);
+      els.btnSstvUpload.addEventListener('click', runSstvUpload);
+      els.btnSstvClear.addEventListener('click', runSstvClear);
 
       els.btnPickAssets.addEventListener('click', () => els.assetsFileInput.click());
       els.assetsFileInput.addEventListener('change', e => e.target.files[0] && onStandaloneAssets(e.target.files[0]));
