@@ -309,7 +309,7 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="flash" data-i18n="tab_flash">烧录固件</button>
       <button class="tab" data-tab="multiboot" data-i18n="tab_mb">5 槽位多启动</button>
-      <button class="tab" data-tab="apps" data-i18n="tab_apps">小程序 (46槽)</button>
+      <button class="tab" data-tab="apps" data-i18n="tab_apps">小程序 (64槽)</button>
       <button class="tab" data-tab="cal" data-i18n="tab_cal">校准备份</button>
     </nav>
 
@@ -428,7 +428,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: OVERLAY APPS (46 SLOTS, FAP1) -->
+    <!-- TAB 3: OVERLAY APPS (64 SLOTS, FAP1) -->
     <section id="panel-apps" class="panel">
       <div class="card" id="onlineAppsCard">
         <div class="card-head">
@@ -448,15 +448,15 @@
       </div>
       <div class="card">
         <div class="card-head">
-          <div class="card-title" data-i18n="apps_title">小程序管理 (Overlay Apps · 46 槽位)</div>
+          <div class="card-title" data-i18n="apps_title">小程序管理 (Overlay Apps · 64 槽位)</div>
           <div class="actions">
-            <button id="btnAppsScan" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_apps_scan">扫描 46 槽位</button>
+            <button id="btnAppsScan" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_apps_scan">扫描 64 槽位</button>
             <button id="btnAppsAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
           </div>
         </div>
 
         <p class="hint" data-i18n="apps_hint">
-          <strong>正常开机模式：</strong>外置 Flash <code>0x1A2000–0x1FDFFF</code> 共 46 个 8 KiB 小程序槽位。必须使用 <code>APP_TARGET=k10 ./compile-app.sh All</code> 编译生成的 <code>.app</code> 文件。支持多选或拖拽批量安装；同名小程序自动原地更新并<strong>保留本地配置</strong>。
+          <strong>正常开机模式：</strong>外置 Flash <code>0x200000–0x27FFFF</code>（4 MB 芯片的上半部分）共 64 个 8 KiB 小程序槽位（固件 1.2.0 起；更早的固件是 0x1A2000 起 46 个）。必须使用 <code>APP_TARGET=k10 ./compile-app.sh All</code> 编译生成的 <code>.app</code> 文件。支持多选或拖拽批量安装；同名小程序自动原地更新并<strong>保留本地配置</strong>。
         </p>
 
         <div id="appDropzone" class="dropzone" tabindex="0" role="button">
@@ -489,7 +489,7 @@
               </tr>
             </thead>
             <tbody id="appsTableBody">
-              <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;" data-i18n="apps_empty_hint">点击“扫描 46 槽位”读取电台已安装的小程序</td></tr>
+              <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;" data-i18n="apps_empty_hint">点击“扫描 64 槽位”读取电台已安装的小程序</td></tr>
             </tbody>
           </table>
         </div>
@@ -513,6 +513,14 @@
           <div class="info-row"><span class="info-key" data-i18n="lbl_range">备份范围</span><span>0x020000 – 0x020FFF (4,096 B)</span></div>
           <div class="info-row"><span class="info-key" data-i18n="lbl_batcal">电池校准 (0x020118)</span><span id="calBat">—</span></div>
           <div class="info-row"><span class="info-key">SHA-256</span><span id="calHash">—</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title" data-i18n="full_title">整片备份 (4 MB)</div><span id="fullBadge" class="badge">—</span></div>
+        <p class="hint" data-i18n="full_hint">正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。固件 1.2.0 起才能读 2 MB 以上；更早的固件读到 <code>0x1FF000</code> 为止，备份会停在那里并照样保存已读部分。</p>
+        <div class="actions">
+          <button id="btnFullRead" class="btn btn-primary" type="button" data-i18n="btn_full_read">整片备份</button>
+          <button id="btnFullSave" class="btn btn-secondary" type="button" disabled data-i18n="btn_full_save">下载 (.bin)</button>
         </div>
       </div>
     </section>
@@ -593,7 +601,7 @@
       const FWAT_MAGIC  = 0x54415746;
       const FWA_MAX     = 0x4000;
 
-      const APP_SLOT_COUNT   = 46;
+      const APP_SLOT_COUNT   = 64;
       const APP_MAGIC        = 0x31504146;
       const APP_ASSET_OFFSET = 0x0100;
       const APP_ASSET_MAX    = 0x0F00;
@@ -604,16 +612,20 @@
       const CAL_BASE = 0x020000;
       const CAL_SIZE = 0x1000;
 
-      const MB_ERR = {
-        0: 'OK', 1: '无有效头(MAGIC)', 2: '头版本过高', 3: '未完成写入(NOT_COMMITTED)',
-        4: '大小/偏移越界', 5: 'CRC32 校验失败', 6: 'SPI 超时', 7: '槽位/库号越界',
-        8: '会话时间戳鉴权失败', 9: 'RAM 校验失败', 10: '受保护区域', 11: 'Build-ID 不匹配'
-      };
-      const APP_ERR = {
-        0: 'OK', 1: '槽位越界', 2: '无有效头', 3: 'ABI/API 不兼容',
-        4: '未完成写入', 5: '大小越界', 6: 'CRC32 失败', 7: 'VMA 不匹配',
-        8: '鉴权失败', 9: '缺少固件能力位', 10: '链式跳转中止'
-      };
+      /* error texts follow the page language: each entry is [zh, en] */
+      const errTable = t => new Proxy(t, { get: (o, k) => o[k] && (lang === 'en' ? o[k][1] : o[k][0]) });
+      const MB_ERR = errTable({
+        0: ['OK', 'OK'], 1: ['无有效头(MAGIC)', 'no valid header (MAGIC)'], 2: ['头版本过高', 'header version too new'],
+        3: ['未完成写入(NOT_COMMITTED)', 'write not finished (NOT_COMMITTED)'],
+        4: ['大小/偏移越界', 'size/offset out of range'], 5: ['CRC32 校验失败', 'CRC32 check failed'], 6: ['SPI 超时', 'SPI timeout'],
+        7: ['槽位/库号越界', 'slot/bank out of range'], 8: ['会话时间戳鉴权失败', 'session timestamp check failed'],
+        9: ['RAM 校验失败', 'RAM check failed'], 10: ['受保护区域', 'protected area'], 11: ['Build-ID 不匹配', 'Build-ID mismatch']
+      });
+      const APP_ERR = errTable({
+        0: ['OK', 'OK'], 1: ['槽位越界', 'slot out of range'], 2: ['无有效头', 'no valid header'], 3: ['ABI/API 不兼容', 'ABI/API incompatible'],
+        4: ['未完成写入', 'write not finished'], 5: ['大小越界', 'size out of range'], 6: ['CRC32 失败', 'CRC32 failed'], 7: ['VMA 不匹配', 'VMA mismatch'],
+        8: ['鉴权失败', 'authentication failed'], 9: ['缺少固件能力位', 'firmware capability missing'], 10: ['链式跳转中止', 'chain jump aborted']
+      });
       const SHORTCUT_NAMES = { 0: '—', 1: 'FM', 2: 'Foxhunt', 3: 'Tonecall', 4: 'Beacon', 8: 'Beam' };
 
       const XOR_TBL = new Uint8Array([
@@ -630,7 +642,7 @@
 
       const I18N = {
         zh: {
-          tab_flash: '烧录固件', tab_mb: '5 槽位多启动', tab_apps: '小程序 (46槽)', tab_cal: '校准备份',
+          tab_flash: '烧录固件', tab_mb: '5 槽位多启动', tab_apps: '小程序 (64槽)', tab_cal: '校准备份',
           st_idle: '未连接', st_busy: '通信中…', st_done: '完成', st_err: '出错',
           flash_hint: '<strong>阶段 1 · DFU 刷写主固件：</strong>连接 USB-C，关机状态下<strong>按住 PTT 开机</strong>直到屏幕出现进度条。支持 <code>f4hwn.k10.bin</code>（纯镜像或含片外资源的 <code>FWAT</code> 复合包）及官方 <code>_publish.bin</code>。',
           drop_main: '点击选择或拖拽 K10 固件 (.bin)',
@@ -646,15 +658,17 @@
           btn_pick_assets: '选择独立 .assets.bin', btn_check_assets: '检查电台资源状态', btn_sync_assets: '同步片外资源到运行槽',
           mb_title: 'F4HWN v7.0 五槽位多启动管理 (FMB1)', btn_mb_refresh: '读取全部 5 槽位',
           mb_hint: '<strong>正常开机模式（运行 uv-k10-pro-firmware-custom）：</strong>槽位 0（<code>0x030000</code>）由固件自动备份主系统（只读）；槽位 1–4（<code>0x102000–0x181FFF</code>）可写入任意 K10 固件（若含 <code>FWAT</code> 资源包会自动一并写入该槽位资源区）。完成后<strong>按住 MENU 开机</strong>即可离线切换固件。',
-          apps_title: '小程序管理 (Overlay Apps · 46 槽位)', btn_apps_scan: '扫描 46 槽位',
-          apps_hint: '<strong>正常开机模式：</strong>外置 Flash <code>0x1A2000–0x1FDFFF</code> 共 46 个 8 KiB 小程序槽位。必须使用 <code>APP_TARGET=k10 ./compile-app.sh All</code> 编译生成的 <code>.app</code> 文件。支持多选或拖拽批量安装；同名小程序自动原地更新并<strong>保留本地配置</strong>。',
+          apps_title: '小程序管理 (Overlay Apps · 64 槽位)', btn_apps_scan: '扫描 64 槽位',
+          apps_hint: '<strong>正常开机模式：</strong>外置 Flash <code>0x200000–0x27FFFF</code>（4 MB 芯片的上半部分）共 64 个 8 KiB 小程序槽位（固件 1.2.0 起；更早的固件是 0x1A2000 起 46 个）。必须使用 <code>APP_TARGET=k10 ./compile-app.sh All</code> 编译生成的 <code>.app</code> 文件。支持多选或拖拽批量安装；同名小程序自动原地更新并<strong>保留本地配置</strong>。',
           app_drop_main: '点击选择或拖拽一个或多个 .app 文件批量安装 / 更新',
           app_drop_sub: '如 APRSRX.app、APRSTX.app、Beacon.app、BroadcastFM.app、KISSTNC.app、SWRadio.app',
           lbl_app_queue: '待安装队列', btn_apps_install: '批量安装 / 更新队列', btn_clear_queue: '清空队列',
           th_name: '名称', th_ver: '版本', th_size: '代码 / 资源', th_shortcut: '快捷键 / 标志', th_actions: '操作',
-          apps_empty_hint: '点击“扫描 46 槽位”读取电台已安装的小程序',
+          apps_empty_hint: '点击“扫描 64 槽位”读取电台已安装的小程序',
           cal_hint: '<strong>正常开机模式（原厂固件与自定义固件均支持）：</strong>只读备份外置 Flash <code>0x020000–0x020FFF</code> 完整 4 KiB 出厂校准扇区（静噪、7 频段功率、电池、晶振校准）。建议首次刷机前务必备份保存。',
           btn_cal_read: '读取校准数据', btn_cal_save: '下载备份 (.bin)',
+          full_title: '整片备份 (4 MB)', btn_full_read: '整片备份', btn_full_save: '下载 (.bin)',
+          full_hint: '正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。固件 1.2.0 起才能读 2 MB 以上；更早的固件读到 <code>0x1FF000</code> 为止，备份会停在那里并照样保存已读部分。',
           prog_ready: '就绪', sec_console: '▾ 控制台日志', btn_copy: '复制', btn_clear: '清空',
           no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。',
           online_fw_title: '最新发布的固件',
@@ -668,7 +682,7 @@
           on_fw_btn: '安装最新固件 v{v}', on_fetching: '下载中…', on_fw_wait: '正在准备固件…'
         },
         en: {
-          tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (46 Slots)', tab_cal: 'Calibration',
+          tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (64 Slots)', tab_cal: 'Calibration',
           st_idle: 'Idle', st_busy: 'Working…', st_done: 'Done', st_err: 'Error',
           flash_hint: '<strong>Stage 1 · DFU Flash:</strong> Connect USB-C and <strong>hold PTT while powering on</strong> until the progress bar appears. Supports <code>f4hwn.k10.bin</code> (raw or <code>FWAT</code> release package with external assets) & stock <code>_publish.bin</code>.',
           drop_main: 'Click or drag K10 firmware (.bin)',
@@ -684,15 +698,17 @@
           btn_pick_assets: 'Choose .assets.bin', btn_check_assets: 'Check Radio Assets', btn_sync_assets: 'Sync Assets to Running Slot',
           mb_title: 'F4HWN v7.0 5-Slot Multiboot (FMB1)', btn_mb_refresh: 'Read All 5 Slots',
           mb_hint: '<strong>Normal Mode (running uv-k10-pro-firmware-custom):</strong> Slot 0 (<code>0x030000</code>) is firmware-managed backup (read-only). Slots 1–4 (<code>0x102000–0x181FFF</code>) hold user K10 firmwares (and auto-sync <code>FWAT</code> assets if present). <strong>Hold MENU at power-on</strong> to switch.',
-          apps_title: 'Overlay Apps Manager (46 Slots)', btn_apps_scan: 'Scan 46 Slots',
-          apps_hint: '<strong>Normal Mode:</strong> External flash <code>0x1A2000–0x1FDFFF</code> holds 46 × 8 KiB app slots. Use <code>.app</code> files built with <code>APP_TARGET=k10 ./compile-app.sh All</code>. Drag multiple files to batch install; same-name apps update in place and <strong>preserve local config</strong>.',
+          apps_title: 'Overlay Apps Manager (64 Slots)', btn_apps_scan: 'Scan 64 Slots',
+          apps_hint: '<strong>Normal Mode:</strong> External flash <code>0x200000–0x27FFFF</code> (upper half of the 4 MB part) holds 64 × 8 KiB app slots (firmware 1.2.0 and later; earlier firmware: 46 slots from 0x1A2000). Use <code>.app</code> files built with <code>APP_TARGET=k10 ./compile-app.sh All</code>. Drag multiple files to batch install; same-name apps update in place and <strong>preserve local config</strong>.',
           app_drop_main: 'Click or drag one or more .app files to install / update',
           app_drop_sub: 'e.g. APRSRX.app, APRSTX.app, Beacon.app, BroadcastFM.app, KISSTNC.app, SWRadio.app',
           lbl_app_queue: 'Install Queue', btn_apps_install: 'Batch Install / Update', btn_clear_queue: 'Clear Queue',
           th_name: 'Name', th_ver: 'Version', th_size: 'Code / Assets', th_shortcut: 'Shortcut / Flags', th_actions: 'Actions',
-          apps_empty_hint: 'Click "Scan 46 Slots" to read installed apps from the radio',
+          apps_empty_hint: 'Click "Scan 64 Slots" to read installed apps from the radio',
           cal_hint: '<strong>Normal Mode (Stock & Custom FW):</strong> Read-only backup of the 4 KiB factory calibration sector at <code>0x020000–0x020FFF</code>. Always back up before first flash.',
           btn_cal_read: 'Read Calibration', btn_cal_save: 'Download (.bin)',
+          full_title: 'Full backup (4 MB)', btn_full_read: 'Full backup', btn_full_save: 'Download (.bin)',
+          full_hint: 'Normal mode: read-only backup of the whole external flash <code>0x000000–0x3FFFFF</code> (4 MB), about 30 minutes. Reading above 2 MB needs firmware 1.2.0 or later; earlier firmware stops at <code>0x1FF000</code> and the part read so far is still saved.',
           prog_ready: 'Ready', sec_console: '▾ Console Log', btn_copy: 'Copy', btn_clear: 'Clear',
           no_serial: 'Web Serial API is not supported here. Please use desktop Chrome, Edge, or Opera.',
           online_fw_title: 'Latest released firmware',
@@ -708,6 +724,9 @@
       };
       let lang = 'en';
       const L = (zh, en) => lang === 'en' ? en : zh;
+      /* attributes for generated elements: text follows the page language (applyLang) */
+      const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      const dl = (zh, en) => `data-zh="${esc(zh)}" data-en="${esc(en)}">${esc(L(zh, en))}`;
 
       function applyLang() {
         const d = I18N[lang];
@@ -717,7 +736,9 @@
           if (k.endsWith('_hint') || k === 'rescue_tip') el.innerHTML = d[k];
           else el.textContent = d[k];
         });
+        document.querySelectorAll('[data-zh]').forEach(el => { el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-zh'); });
         if (!('serial' in navigator)) els.browserBanner.textContent = d.no_serial;
+        if (typeof renderAppsTable === 'function' && typeof appSlotsState !== 'undefined') renderAppsTable();
         if (typeof renderOnline === 'function') renderOnline();
       }
 
@@ -829,24 +850,24 @@
           const d = await crypto.subtle.digest('SHA-256', bytes);
           return bytesToHex(new Uint8Array(d));
         }
-        return '(仅 HTTPS / localhost 可用)';
+        return L('(仅 HTTPS / localhost 可用)', '(HTTPS / localhost only)');
       }
 
       function parseFwaPack(buf) {
-        if (buf.length < 32 || buf.length > FWA_MAX) throw new Error(`FWA1 大小异常 (${buf.length} B)`);
-        if (u32LE(buf, 0) !== FWA_MAGIC) throw new Error('不是有效的 FWA1 资源包');
+        if (buf.length < 32 || buf.length > FWA_MAX) throw new Error(L(`FWA1 大小异常 (${buf.length} B)`, `FWA1 size invalid (${buf.length} B)`));
+        if (u32LE(buf, 0) !== FWA_MAGIC) throw new Error(L('不是有效的 FWA1 资源包', 'not a valid FWA1 asset pack'));
         const ver = u16LE(buf, 4), hdrSz = u16LE(buf, 6);
         const paySz = u32LE(buf, 8), payCrc = u32LE(buf, 12);
-        if (ver !== 1 || hdrSz !== 32) throw new Error(`不支持的 FWA1 头版本 (${ver}/${hdrSz})`);
-        if (32 + paySz !== buf.length) throw new Error(`FWA1 长度不匹配 (头声明 ${32 + paySz} B, 实际 ${buf.length} B)`);
+        if (ver !== 1 || hdrSz !== 32) throw new Error(L(`不支持的 FWA1 头版本 (${ver}/${hdrSz})`, `unsupported FWA1 header version (${ver}/${hdrSz})`));
+        if (32 + paySz !== buf.length) throw new Error(L(`FWA1 长度不匹配 (头声明 ${32 + paySz} B, 实际 ${buf.length} B)`, `FWA1 length mismatch (header ${32 + paySz} B, file ${buf.length} B)`));
         const actualCrc = crc32_ieee(buf.subarray(32));
-        if (actualCrc !== payCrc) throw new Error('FWA1 payload CRC32 失败');
+        if (actualCrc !== payCrc) throw new Error(L('FWA1 payload CRC32 失败', 'FWA1 payload CRC32 failed'));
         const buildId = bytesToHex(buf.subarray(16, 32));
         return { bytes: buf, payloadSize: paySz, payloadCrc: payCrc, buildId };
       }
 
       function parseK10Image(file, rawBuf) {
-        if (rawBuf.length < 256) throw new Error('文件过小，不是有效固件');
+        if (rawBuf.length < 256) throw new Error(L('文件过小，不是有效固件', 'file too small to be firmware'));
         let img = null;
         let fmt = '';
         let assetPack = null;
@@ -856,45 +877,45 @@
           const imgSz = u32LE(rawBuf, trOff + 4);
           const packSz = u32LE(rawBuf, trOff + 8);
           const trCrc = u32LE(rawBuf, trOff + 12);
-          if (imgSz + packSz + 16 !== rawBuf.length) throw new Error('FWAT 复合包长度字段不匹配');
+          if (imgSz + packSz + 16 !== rawBuf.length) throw new Error(L('FWAT 复合包长度字段不匹配', 'FWAT bundle length field mismatch'));
           const actualCrc = crc32_ieee(rawBuf.subarray(0, trOff));
-          if (actualCrc !== trCrc) throw new Error('FWAT 复合包 CRC32 校验失败');
+          if (actualCrc !== trCrc) throw new Error(L('FWAT 复合包 CRC32 校验失败', 'FWAT bundle CRC32 check failed'));
           img = rawBuf.subarray(0, imgSz);
           assetPack = parseFwaPack(rawBuf.subarray(imgSz, imgSz + packSz));
-          fmt = `F4HWN v7.0 复合包 (含 ${packSz} B 片外资源)`;
+          fmt = L(`F4HWN v7.0 复合包 (含 ${packSz} B 片外资源)`, `F4HWN v7.0 bundle (with ${packSz} B external assets)`);
         } else {
           const sp0 = u32LE(rawBuf, 0), rv0 = u32LE(rawBuf, 4);
           if ((sp0 & 0xFFF00000) === 0x20000000 && (rv0 & 0xFFF00000) === 0x08000000) {
             img = rawBuf;
             const txt = new TextDecoder('latin1').decode(img);
             const m = txt.match(/F4HWN[^\x00\r\n]{0,24}/) || txt.match(/K10 Edition [A-Za-z0-9._-]+/);
-            fmt = m ? `Raw (${m[0].trim()})` : 'Raw 镜像';
+            fmt = m ? `Raw (${m[0].trim()})` : L('Raw 镜像', 'Raw image');
           } else {
-            if (rawBuf.length <= 0x2012) throw new Error('未知格式（非 Raw / FWAT / Publish 包）');
+            if (rawBuf.length <= 0x2012) throw new Error(L('未知格式（非 Raw / FWAT / Publish 包）', 'unknown format (not Raw / FWAT / Publish)'));
             const body = rawBuf.subarray(0, rawBuf.length - 2);
-            if (crc16_xmodem(body) !== u16LE(rawBuf, rawBuf.length - 2)) throw new Error('Publish 包 CRC 校验失败');
+            if (crc16_xmodem(body) !== u16LE(rawBuf, rawBuf.length - 2)) throw new Error(L('Publish 包 CRC 校验失败', 'Publish package CRC check failed'));
             const dec = new Uint8Array(body.length);
             for (let i = 0; i < body.length; i++) dec[i] = body[i] ^ PUBLISH_KEY[i & 127];
             const ver = cstr(dec, 0x2000, 16);
             img = new Uint8Array(dec.length - 16);
             img.set(dec.subarray(0, 0x2000), 0);
             img.set(dec.subarray(0x2010), 0x2000);
-            fmt = `官方 Publish 已解包 (${ver || 'unknown'})`;
+            fmt = L(`官方 Publish 已解包 (${ver || 'unknown'})`, `Stock Publish, unpacked (${ver || 'unknown'})`);
           }
         }
 
         const sp = u32LE(img, 0), rv = u32LE(img, 4);
         const pages = Math.ceil(img.length / PAGE_SIZE);
         if ((sp & 0xFFF00000) !== 0x20000000 || rv < APP_BASE || rv >= APP_END || APP_BASE + pages * PAGE_SIZE > APP_END) {
-          throw new Error(`地址或体积越界 (SP=${hex32(sp)}, RV=${hex32(rv)}, ${img.length} B)`);
+          throw new Error(L(`地址或体积越界 (SP=${hex32(sp)}, RV=${hex32(rv)}, ${img.length} B)`, `address or size out of range (SP=${hex32(sp)}, RV=${hex32(rv)}, ${img.length} B)`));
         }
         const defaultName = file.name.replace(/\.bin$/i, '').slice(0, 15);
         return { img, fmt, sp, rv, pages, name: file.name, defaultName, assetPack };
       }
 
       function parseAppFile(file, buf) {
-        if (buf.length < 64) throw new Error(`${file.name}: 文件小于 64 B`);
-        if (u32LE(buf, 0) !== APP_MAGIC) throw new Error(`${file.name}: Magic 非 FAP1`);
+        if (buf.length < 64) throw new Error(L(`${file.name}: 文件小于 64 B`, `${file.name}: file smaller than 64 B`));
+        if (u32LE(buf, 0) !== APP_MAGIC) throw new Error(L(`${file.name}: Magic 非 FAP1`, `${file.name}: magic is not FAP1`));
         const hdrVer = u16LE(buf, 4);
         const abiMajor = buf[6], apiMin = buf[7];
         const codeSize = u32LE(buf, 8), codeCrc = u32LE(buf, 12);
@@ -902,18 +923,18 @@
         const name = cstr(buf, 20, 16), version = cstr(buf, 36, 16);
         const linkVma = u32LE(buf, 52), reqCaps = u32LE(buf, 56);
         const assetSize = u16LE(buf, 60), assetCrc = u16LE(buf, 62);
-        if (hdrVer !== 1) throw new Error(`${file.name}: 不支持的头版本 ${hdrVer}`);
-        if (codeSize === 0 || codeSize > APP_OVERLAY_MAX) throw new Error(`${file.name}: 代码大小越界 (${codeSize} B)`);
-        if (assetSize > APP_ASSET_MAX) throw new Error(`${file.name}: 资源大小越界 (${assetSize} B)`);
+        if (hdrVer !== 1) throw new Error(L(`${file.name}: 不支持的头版本 ${hdrVer}`, `${file.name}: unsupported header version ${hdrVer}`));
+        if (codeSize === 0 || codeSize > APP_OVERLAY_MAX) throw new Error(L(`${file.name}: 代码大小越界 (${codeSize} B)`, `${file.name}: code size out of range (${codeSize} B)`));
+        if (assetSize > APP_ASSET_MAX) throw new Error(L(`${file.name}: 资源大小越界 (${assetSize} B)`, `${file.name}: asset size out of range (${assetSize} B)`));
         if (64 + codeSize + assetSize !== buf.length) {
-          throw new Error(`${file.name}: 文件长度与头声明不符 (${buf.length} != ${64 + codeSize + assetSize})`);
+          throw new Error(L(`${file.name}: 文件长度与头声明不符 (${buf.length} != ${64 + codeSize + assetSize})`, `${file.name}: file length does not match header (${buf.length} != ${64 + codeSize + assetSize})`));
         }
         const header = buf.subarray(0, 64);
         const code = buf.subarray(64, 64 + codeSize);
         const assets = buf.subarray(64 + codeSize, 64 + codeSize + assetSize);
-        if (crc32_ieee(code) !== codeCrc) throw new Error(`${file.name}: 代码 CRC32 校验失败`);
+        if (crc32_ieee(code) !== codeCrc) throw new Error(L(`${file.name}: 代码 CRC32 校验失败`, `${file.name}: code CRC32 check failed`));
         if (assetSize > 0 && ((crc32_ieee(assets) & 0xFFFF) !== assetCrc)) {
-          throw new Error(`${file.name}: 资源 CRC16 校验失败`);
+          throw new Error(L(`${file.name}: 资源 CRC16 校验失败`, `${file.name}: asset CRC16 check failed`));
         }
         return {
           fileName: file.name, header, code, assets,
@@ -986,7 +1007,7 @@
           const isBackup = (s === 0);
           const card = document.createElement('div');
           card.className = 'slot-card' + (isBackup ? ' readonly' : '');
-          const title = isBackup ? '槽位 0 · Main 备份 (只读)' : `槽位 ${s} · 用户固件`;
+          const title = isBackup ? L('槽位 0 · Main 备份 (只读)', 'Slot 0 · main backup (read-only)') : L(`槽位 ${s} · 用户固件`, `Slot ${s} · user firmware`);
           const addr = '0x' + MB_SLOT_ADDRS[s].toString(16).toUpperCase().padStart(6, '0');
           card.innerHTML = `
             <div class="slot-head">
@@ -998,21 +1019,21 @@
             </div>
             ${isBackup ? `
               <div class="actions">
-                <button id="mbVal${s}" class="btn btn-secondary btn-sm" type="button">校验 CRC-32</button>
+                <button id="mbVal${s}" class="btn btn-secondary btn-sm" type="button" ${dl('校验 CRC-32', 'Check CRC-32')}</button>
               </div>
             ` : `
               <div class="slot-controls">
-                <div id="mbFile${s}" class="file-label">未选择文件</div>
+                <div id="mbFile${s}" class="file-label" ${dl('未选择文件', 'No file selected')}</div>
                 <input id="mbInput${s}" type="file" accept=".bin,application/octet-stream" />
-                <button id="mbPick${s}" class="btn btn-secondary btn-sm" type="button">选择 .bin</button>
-                <button id="mbWrite${s}" class="btn btn-primary btn-sm" type="button" disabled>写入槽 ${s}</button>
+                <button id="mbPick${s}" class="btn btn-secondary btn-sm" type="button" ${dl('选择 .bin', 'Choose .bin')}</button>
+                <button id="mbWrite${s}" class="btn btn-primary btn-sm" type="button" disabled ${dl(`写入槽 ${s}`, `Write slot ${s}`)}</button>
               </div>
               <div class="slot-meta-inputs">
-                <label>名称 <input id="mbName${s}" type="text" maxlength="15" placeholder="Slot ${s}" /></label>
-                <label>版本 <input id="mbVer${s}" type="text" maxlength="15" placeholder="v7.0" /></label>
-                <button id="mbVal${s}" class="btn btn-secondary btn-sm" type="button">校验</button>
-                <button id="mbErase${s}" class="btn btn-danger btn-sm" type="button">擦除槽位</button>
-                <button id="mbBank${s}" class="btn btn-warn btn-sm" type="button">重置配置 Bank ${s}</button>
+                <label><span ${dl('名称', 'Name')}</span> <input id="mbName${s}" type="text" maxlength="15" placeholder="Slot ${s}" /></label>
+                <label><span ${dl('版本', 'Version')}</span> <input id="mbVer${s}" type="text" maxlength="15" placeholder="v7.0" /></label>
+                <button id="mbVal${s}" class="btn btn-secondary btn-sm" type="button" ${dl('校验', 'Check')}</button>
+                <button id="mbErase${s}" class="btn btn-danger btn-sm" type="button" ${dl('擦除槽位', 'Erase slot')}</button>
+                <button id="mbBank${s}" class="btn btn-warn btn-sm" type="button" ${dl(`重置配置 Bank ${s}`, `Reset settings bank ${s}`)}</button>
               </div>
             `}
           `;
@@ -1032,10 +1053,10 @@
             refs.input.addEventListener('change', e => onMbFile(s, e.target.files[0]));
             refs.btnWrite.addEventListener('click', () => runMbAction('write', s));
             refs.btnErase.addEventListener('click', () => {
-              if (confirm(`确认擦除槽位 ${s}（128 KiB）？`)) runMbAction('erase', s);
+              if (confirm(L(`确认擦除槽位 ${s}（128 KiB）？`, `Erase slot ${s} (128 KiB)?`))) runMbAction('erase', s);
             });
             refs.btnBank.addEventListener('click', () => {
-              if (confirm(`确认重置配置库 Bank ${s}（64 KiB）？该槽位下次启动将恢复默认设置。`)) runMbAction('resetBank', s);
+              if (confirm(L(`确认重置配置库 Bank ${s}（64 KiB）？该槽位下次启动将恢复默认设置。`, `Reset settings bank ${s} (64 KiB)? This slot starts with default settings next time.`))) runMbAction('resetBank', s);
             });
           }
         }
@@ -1073,6 +1094,8 @@
         els.btnAppsClearQueue.disabled = busy || appQueue.length === 0;
         els.btnCalRead.disabled = !ok || busy;
         els.btnCalSave.disabled = busy || !calBytes;
+        $('btnFullRead').disabled = !ok || busy;
+        $('btnFullSave').disabled = busy || !fullBytes;
       }
 
       async function closeSerial() {
@@ -1119,7 +1142,7 @@
           }
         })();
 
-        log('串口已打开 (38400 bps, DTR/RTS=ON)。', 'dim');
+        log(L('串口已打开 (38400 bps, DTR/RTS=ON)。', 'Serial port open (38400 bps, DTR/RTS=ON).'), 'dim');
         return { frameBuf, session, writer: activeWriter };
       }
 
@@ -1127,8 +1150,8 @@
         while (!abortReq) {
           const p = frameBuf.fetch();
           if (p) return p;
-          if (session.error) throw new Error('串口读取错误：' + (session.error.message || session.error));
-          if (session.closed) throw new Error('串口已断开');
+          if (session.error) throw new Error(L('串口读取错误：', 'Serial read error: ') + (session.error.message || session.error));
+          if (session.closed) throw new Error(L('串口已断开', 'Serial port disconnected'));
           const remain = deadlineMs - performance.now();
           if (remain <= 0) return null;
           await new Promise(resolve => {
@@ -1137,7 +1160,7 @@
             session.waiter = done;
           });
         }
-        throw new Error('用户中止操作');
+        throw new Error(L('用户中止操作', 'Stopped by user'));
       }
 
       async function sendAndWait(io, payload, mode, wantId, timeoutMs = 4000) {
@@ -1148,7 +1171,7 @@
           if (!p) break;
           if (p.length >= 4 && u16LE(p, 0) === wantId) return p.subarray(4);
         }
-        throw new Error(`等待应答 0x${wantId.toString(16).toUpperCase()} 超时`);
+        throw new Error(L(`等待应答 0x${wantId.toString(16).toUpperCase()} 超时`, `Timed out waiting for reply 0x${wantId.toString(16).toUpperCase()}`));
       }
 
       async function k5Handshake(io) {
@@ -1158,7 +1181,7 @@
         dv.setUint16(0, ID_K5_HELLO, true); dv.setUint16(2, 4, true); dv.setUint32(4, ts, true);
         const r = await sendAndWait(io, p, 'k5', ID_K5_HREP, 3000);
         const ver = cstr(r, 0, 16);
-        log(`已连接固件：${ver || 'F4HWN K10'}`, 'ok');
+        log(L(`已连接固件：${ver || 'F4HWN K10'}`, `Connected firmware: ${ver || 'F4HWN K10'}`), 'ok');
         return { ts, ver };
       }
 
@@ -1174,7 +1197,7 @@
           resumeX4 = parseInt(els.inpX4.value.trim(), 16) >>> 0;
           startPage = Math.max(0, parseInt(els.inpStartPage.value, 10) || 0);
           if (!resumeX4) {
-            log('续写模式需要有效的十六进制 X4。', 'err');
+            log(L('续写模式需要有效的十六进制 X4。', 'Resume needs a valid hex X4.'), 'err');
             busy = false; setStatus('err', I18N[lang].st_err); updateButtons(); return;
           }
         }
@@ -1184,15 +1207,15 @@
           let uidHex = '', blVer = '';
 
           if (!isResume) {
-            log('等待 K10 Bootloader 广播 (0x02C0)…', 'info');
+            log(L('等待 K10 Bootloader 广播 (0x02C0)…', 'Waiting for the K10 bootloader beacon (0x02C0)…'), 'info');
             setProgress(5, L('等待 Bootloader 广播…', 'Waiting for the bootloader…'));
             let good = 0, lastTs = 0;
             const deadline = performance.now() + 25000;
             while (good < 5) {
               const p = await nextPacket(io.frameBuf, io.session, deadline);
               if (!p) {
-                const d = io.session.rxBytes > 0 ? `（收到 ${io.session.rxBytes} B: ${io.session.firstHex}）` : '（收到 0 B）';
-                throw new Error('25 秒内未收到 Bootloader 广播' + d);
+                const d = io.session.rxBytes > 0 ? L(`（收到 ${io.session.rxBytes} B: ${io.session.firstHex}）`, ` (received ${io.session.rxBytes} B: ${io.session.firstHex})`) : L('（收到 0 B）', ' (received 0 B)');
+                throw new Error(L('25 秒内未收到 Bootloader 广播', 'No bootloader beacon within 25 s') + d);
               }
               if (p.length < 36 || u16LE(p, 0) !== ID_BEACON) continue;
               const now = performance.now();
@@ -1208,7 +1231,7 @@
             }
             els.flashInfo.classList.add('show');
             els.metaDev.textContent = `BL ${blVer} · ${uidHex.slice(0, 16)}…`;
-            log(`检测到设备：BL=${blVer} | UID=${uidHex}`, 'ok');
+            log(L(`检测到设备：BL=${blVer} | UID=${uidHex}`, `Device found: BL=${blVer} | UID=${uidHex}`), 'ok');
 
             if (!doFlash) {
               setProgress(100, L(`检测成功 · BL ${blVer}`, `Found · bootloader ${blVer}`), 'ok');
@@ -1225,13 +1248,13 @@
             const hsDeadline = performance.now() + 8000;
             while (sent < 3) {
               const p = await nextPacket(io.frameBuf, io.session, hsDeadline);
-              if (!p) throw new Error('握手超时');
+              if (!p) throw new Error(L('握手超时', 'Handshake timed out'));
               if (p.length >= 4 && u16LE(p, 0) === ID_BEACON) {
                 await io.writer.write(hFrame);
                 sent++;
               }
             }
-            log('握手成功，开始写入内部 Flash…', 'ok');
+            log(L('握手成功，开始写入内部 Flash…', 'Handshake OK, writing internal flash…'), 'ok');
           }
 
           const img = flashParsed.img;
@@ -1241,7 +1264,7 @@
           const t0 = performance.now();
 
           for (let page = startPage; page < pages; page++) {
-            if (abortReq) throw new Error('用户中止操作');
+            if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
             const msg = new Uint8Array(16 + PAGE_SIZE);
             const dv = new DataView(msg.buffer);
             dv.setUint16(0, ID_PAGE, true); dv.setUint16(2, 268, true);
@@ -1263,11 +1286,11 @@
                 }
               }
               if (ok) break;
-              log(`第 ${page} 页重试 ${attempt}/5…`, 'warn');
+              log(L(`第 ${page} 页重试 ${attempt}/5…`, `Page ${page}: retry ${attempt}/5…`), 'warn');
             }
             if (!ok) {
               els.inpStartPage.value = String(page);
-              throw new Error(`第 ${page} 页写入失败（可用续写 X4=${hex32(x4)}, 页=${page}）`);
+              throw new Error(L(`第 ${page} 页写入失败（可用续写 X4=${hex32(x4)}, 页=${page}）`, `Page ${page} write failed (resume with X4=${hex32(x4)}, page=${page})`));
             }
             setProgress(10 + ((page + 1) / pages) * 90, L(`写入中 ${page + 1} / ${pages} 页`, `Writing page ${page + 1} / ${pages}`));
           }
@@ -1276,7 +1299,7 @@
           setProgress(100, L(`主固件烧录完成 (${pages} 页 · ${dt}s)，请关机再开机`, `Firmware written (${pages} pages · ${dt} s). Switch the radio off and on.`), 'ok');
           setStatus('ok', I18N[lang].st_done);
           if (flashParsed.assetPack) {
-            log(`主固件烧录完成 (${pages} 页, ${dt}s)。请松开 PTT 正常开机，然后点击“同步片外资源到运行槽”！`, 'warn');
+            log(L(`主固件烧录完成 (${pages} 页, ${dt}s)。请松开 PTT 正常开机，然后点击“同步片外资源到运行槽”！`, `Firmware written (${pages} pages, ${dt}s). Release PTT, switch the radio on normally, then click "Sync assets to running slot".`), 'warn');
           } else {
             log(L(`主固件烧录完成 (${pages} 页, ${dt}s)。若停在进度条，关机再开即可。`, `Firmware written (${pages} pages, ${dt} s). If the radio stays on the progress bar, switch it off and on.`), 'ok');
           }
@@ -1295,12 +1318,12 @@
         edv.setUint16(0, ID_AS_ERASE, true); edv.setUint16(2, 6, true);
         ep[4] = slot; ep[5] = 0; edv.setUint32(6, ts, true);
         const er = await sendAndWait(io, ep, 'k5', ID_AS_EREP, 6000);
-        if (er[1] !== 0) throw new Error(`资源区擦除失败: ${MB_ERR[er[1]] || er[1]}`);
+        if (er[1] !== 0) throw new Error(L('资源区擦除失败: ', 'Asset area erase failed: ') + (MB_ERR[er[1]] || er[1]));
 
         const bytes = pack.bytes;
         const payTotal = bytes.length - 32;
         for (let off = 32; off < bytes.length; off += CHUNK_SIZE) {
-          if (abortReq) throw new Error('用户中止操作');
+          if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
           const chunk = bytes.subarray(off, Math.min(off + CHUNK_SIZE, bytes.length));
           const wp = new Uint8Array(16 + chunk.length);
           const wdv = new DataView(wp.buffer);
@@ -1309,9 +1332,9 @@
           wdv.setUint16(10, chunk.length, true); wdv.setUint32(12, ts, true);
           wp.set(chunk, 16);
           const wr = await sendAndWait(io, wp, 'k5', ID_AS_WREP, 4000);
-          if (wr[1] !== 0) throw new Error(`资源写入 0x${off.toString(16)} 失败: ${MB_ERR[wr[1]] || wr[1]}`);
+          if (wr[1] !== 0) throw new Error(L(`资源写入 0x${off.toString(16)} 失败: `, `Asset write at 0x${off.toString(16)} failed: `) + (MB_ERR[wr[1]] || wr[1]));
           setProgress(progBase + ((off - 32 + chunk.length) / payTotal) * (progSpan * 0.85),
-            `写入片外资源 ${off - 32 + chunk.length} / ${payTotal} B`);
+            L(`写入片外资源 ${off - 32 + chunk.length} / ${payTotal} B`, `Writing assets ${off - 32 + chunk.length} / ${payTotal} B`));
         }
 
         const hp = new Uint8Array(16 + 32);
@@ -1321,7 +1344,7 @@
         hdv.setUint16(10, 32, true); hdv.setUint32(12, ts, true);
         hp.set(bytes.subarray(0, 32), 16);
         const hr = await sendAndWait(io, hp, 'k5', ID_AS_WREP, 4000);
-        if (hr[1] !== 0) throw new Error(`写入 FWA1 头失败: ${MB_ERR[hr[1]] || hr[1]}`);
+        if (hr[1] !== 0) throw new Error(L('写入 FWA1 头失败: ', 'Writing the FWA1 header failed: ') + (MB_ERR[hr[1]] || hr[1]));
 
         setProgress(progBase + progSpan * 0.95, L('机内校验并重载片外资源…', 'Verifying and reloading assets…'));
         const vp = new Uint8Array(6);
@@ -1329,7 +1352,7 @@
         vdv.setUint16(0, ID_AS_VALID, true); vdv.setUint16(2, 2, true);
         vp[4] = slot; vp[5] = 0;
         const vr = await sendAndWait(io, vp, 'k5', ID_AS_VREP, 6000);
-        if (vr[1] !== 0) throw new Error(`片外资源校验失败: ${MB_ERR[vr[1]] || vr[1]}`);
+        if (vr[1] !== 0) throw new Error(L('片外资源校验失败: ', 'Asset check failed: ') + (MB_ERR[vr[1]] || vr[1]));
         return vr[0];
       }
 
@@ -1351,8 +1374,8 @@
             info = await sendAndWait(io, ip, 'k5', ID_AS_IREP, 2500);
           } catch (_) {
             els.assetsStatusBadge.className = 'badge info';
-            els.assetsStatusBadge.textContent = '当前固件未启用片外资源 (无需同步)';
-            log('电台未响应 0x0750：当前运行的固件未开启 ENABLE_FEAT_F4HWN_FW_ASSETS，所有字体与菜单已内置在主固件中。', 'ok');
+            els.assetsStatusBadge.textContent = L('当前固件未启用片外资源 (无需同步)', 'This firmware has no external assets (nothing to sync)');
+            log(L('电台未响应 0x0750：当前运行的固件未开启 ENABLE_FEAT_F4HWN_FW_ASSETS，所有字体与菜单已内置在主固件中。', 'No reply to 0x0750: the running firmware is built without ENABLE_FEAT_F4HWN_FW_ASSETS, fonts and menus are inside the firmware.'), 'ok');
             setProgress(100, L('当前固件无需片外资源', 'This firmware needs no assets'), 'ok');
             setStatus('ok', I18N[lang].st_done);
             return;
@@ -1360,11 +1383,11 @@
 
           const slot = info[0], st = info[1], running = info[2], loaded = info[3];
           const fwBuildId = bytesToHex(info.subarray(36, 52));
-          log(`运行槽位=${running}, 资源状态=${MB_ERR[st] || st}, 已加载=${loaded}, 固件 Build-ID=${fwBuildId}`, st === 0 ? 'ok' : 'warn');
+          log(L(`运行槽位=${running}, 资源状态=${MB_ERR[st] || st}, 已加载=${loaded}, 固件 Build-ID=${fwBuildId}`, `Running slot=${running}, assets=${MB_ERR[st] || st}, loaded=${loaded}, firmware Build-ID=${fwBuildId}`), st === 0 ? 'ok' : 'warn');
           els.assetsStatusBadge.className = st === 0 ? 'badge ok' : 'badge warn';
           els.assetsStatusBadge.textContent = st === 0
-            ? `槽 ${slot} 有效 · Build ${fwBuildId.slice(0, 8)}…`
-            : `槽 ${slot} ${MB_ERR[st] || '异常'}`;
+            ? L(`槽 ${slot} 有效 · Build ${fwBuildId.slice(0, 8)}…`, `Slot ${slot} valid · Build ${fwBuildId.slice(0, 8)}…`)
+            : L(`槽 ${slot} `, `Slot ${slot} `) + (MB_ERR[st] || L('异常', 'error'));
 
           if (!doWrite) {
             setProgress(100, L('片外资源状态读取完成', 'Asset status read'), 'ok');
@@ -1373,14 +1396,14 @@
           }
 
           if (pendingAssetPack.buildId !== fwBuildId) {
-            log(`警告：资源包 Build-ID (${pendingAssetPack.buildId}) 与电台运行固件 (${fwBuildId}) 不一致，强行写入将触发 MB_ERR_MISMATCH！`, 'warn');
+            log(L(`警告：资源包 Build-ID (${pendingAssetPack.buildId}) 与电台运行固件 (${fwBuildId}) 不一致，强行写入将触发 MB_ERR_MISMATCH！`, `Warning: asset pack Build-ID (${pendingAssetPack.buildId}) differs from the running firmware (${fwBuildId}); writing it will give MB_ERR_MISMATCH.`), 'warn');
           }
           const resolved = await writeAssetPackToSlot(io, ts, 0xFF, pendingAssetPack, 10, 90);
           els.assetsStatusBadge.className = 'badge ok';
-          els.assetsStatusBadge.textContent = `槽 ${resolved} 已同步并重载`;
+          els.assetsStatusBadge.textContent = L(`槽 ${resolved} 已同步并重载`, `Slot ${resolved} synced and reloaded`);
           setProgress(100, L(`槽位 ${resolved} 片外资源同步成功`, `Assets of slot ${resolved} synced`), 'ok');
           setStatus('ok', I18N[lang].st_done);
-          log(`槽位 ${resolved} 片外资源写入并重载完成 (${pendingAssetPack.bytes.length} B)。`, 'ok');
+          log(L(`槽位 ${resolved} 片外资源写入并重载完成 (${pendingAssetPack.bytes.length} B)。`, `Slot ${resolved}: assets written and reloaded (${pendingAssetPack.bytes.length} B).`), 'ok');
         } catch (e) {
           handleSessionError(e);
         } finally {
@@ -1399,7 +1422,7 @@
           b.textContent = `${name}${ver ? ' ' + ver : ''} · ${sz.toLocaleString()} B · ${hex32(crc).slice(2)}`;
         } else if (st === 1) {
           b.className = 'badge';
-          b.textContent = '空槽位';
+          b.textContent = L('空槽位', 'Empty slot');
         } else {
           b.className = 'badge warn';
           b.textContent = MB_ERR[st] || `err=${st}`;
@@ -1438,13 +1461,13 @@
                 const ar = await sendAndWait(io, ap, 'k5', ID_AS_IREP, 600);
                 mbDom[s].assetBadge.style.display = 'inline-block';
                 mbDom[s].assetBadge.className = ar[1] === 0 ? 'badge info' : 'badge';
-                mbDom[s].assetBadge.textContent = ar[1] === 0 ? 'FWA1 OK' : '无资源';
+                mbDom[s].assetBadge.textContent = ar[1] === 0 ? 'FWA1 OK' : L('无资源', 'No assets');
               } catch (_) {
                 mbDom[s].assetBadge.style.display = 'none';
               }
             }
             setProgress(100, L('5 个槽位状态已更新', 'All 5 slots read'), 'ok');
-            log('已读取全部 5 个 Multiboot 槽位状态。', 'ok');
+            log(L('已读取全部 5 个 Multiboot 槽位状态。', 'Read all 5 multiboot slots.'), 'ok');
           } else if (action === 'validate') {
             setProgress(30, L(`机内校验槽位 ${targetSlot} CRC-32…`, `Checking slot ${targetSlot} CRC-32 on the radio…`));
             const p = new Uint8Array(6);
@@ -1454,10 +1477,10 @@
             const r = await sendAndWait(io, p, 'k5', ID_MB_VREP, 10000);
             const crc = u32LE(r, 0), st = r[5];
             if (st === 0) {
-              log(`[槽位 ${targetSlot}] CRC-32 校验通过：${hex32(crc)}`, 'ok');
+              log(L(`[槽位 ${targetSlot}] CRC-32 校验通过：${hex32(crc)}`, `[Slot ${targetSlot}] CRC-32 OK: ${hex32(crc)}`), 'ok');
               setProgress(100, L(`槽位 ${targetSlot} 校验通过`, `Slot ${targetSlot} verified`), 'ok');
             } else {
-              throw new Error(`槽位 ${targetSlot} 校验失败：${MB_ERR[st] || st} (CRC=${hex32(crc)})`);
+              throw new Error(L(`槽位 ${targetSlot} 校验失败：`, `Slot ${targetSlot} check failed: `) + `${MB_ERR[st] || st} (CRC=${hex32(crc)})`);
             }
           } else if (action === 'erase') {
             setProgress(30, L(`擦除槽位 ${targetSlot} (128 KiB)…`, `Erasing slot ${targetSlot} (128 KiB)…`));
@@ -1466,10 +1489,10 @@
             dv.setUint16(0, ID_MB_ERASE, true); dv.setUint16(2, 6, true);
             p[4] = targetSlot; p[5] = 0; dv.setUint32(6, ts, true);
             const r = await sendAndWait(io, p, 'k5', ID_MB_EREP, 12000);
-            if (r[1] !== 0) throw new Error(`擦除失败: ${MB_ERR[r[1]] || r[1]}`);
+            if (r[1] !== 0) throw new Error(L('擦除失败: ', 'Erase failed: ') + (MB_ERR[r[1]] || r[1]));
             await mbReadSlotInfo(io, targetSlot);
             setProgress(100, L(`槽位 ${targetSlot} 已擦除`, `Slot ${targetSlot} erased`), 'ok');
-            log(`[槽位 ${targetSlot}] 128 KiB 擦除完成。`, 'ok');
+            log(L(`[槽位 ${targetSlot}] 128 KiB 擦除完成。`, `[Slot ${targetSlot}] 128 KiB erased.`), 'ok');
           } else if (action === 'resetBank') {
             setProgress(30, L(`重置配置库 Bank ${targetSlot} (64 KiB)…`, `Resetting config bank ${targetSlot} (64 KiB)…`));
             const p = new Uint8Array(10);
@@ -1477,9 +1500,9 @@
             dv.setUint16(0, ID_MB_BANK, true); dv.setUint16(2, 6, true);
             p[4] = targetSlot; p[5] = 0; dv.setUint32(6, ts, true);
             const r = await sendAndWait(io, p, 'k5', ID_MB_BREP, 10000);
-            if (r[1] !== 0) throw new Error(`重置配置库失败: ${MB_ERR[r[1]] || r[1]}`);
+            if (r[1] !== 0) throw new Error(L('重置配置库失败: ', 'Settings bank reset failed: ') + (MB_ERR[r[1]] || r[1]));
             setProgress(100, L(`配置库 Bank ${targetSlot} 已重置`, `Config bank ${targetSlot} reset`), 'ok');
-            log(`[Bank ${targetSlot}] 配置库已擦除，下次启动将自动重建默认配置。`, 'ok');
+            log(L(`[Bank ${targetSlot}] 配置库已擦除，下次启动将自动重建默认配置。`, `[Bank ${targetSlot}] settings erased; defaults are rebuilt on next start.`), 'ok');
           } else if (action === 'write') {
             const parsed = mbParsed[targetSlot];
             const img = parsed.img;
@@ -1487,20 +1510,20 @@
             const nameStr = (mbDom[targetSlot].inpName.value.trim() || parsed.defaultName || `Slot ${targetSlot}`).slice(0, 15);
             const verStr = (mbDom[targetSlot].inpVer.value.trim() || 'v7.0').slice(0, 15);
 
-            log(`[槽位 ${targetSlot}] 擦除 128 KiB…`, 'info');
+            log(L(`[槽位 ${targetSlot}] 擦除 128 KiB…`, `[Slot ${targetSlot}] erasing 128 KiB…`), 'info');
             setProgress(5, L(`槽位 ${targetSlot} 擦除中…`, `Erasing slot ${targetSlot}…`));
             const ep = new Uint8Array(10);
             const edv = new DataView(ep.buffer);
             edv.setUint16(0, ID_MB_ERASE, true); edv.setUint16(2, 6, true);
             ep[4] = targetSlot; ep[5] = 0; edv.setUint32(6, ts, true);
             const er = await sendAndWait(io, ep, 'k5', ID_MB_EREP, 15000);
-            if (er[1] !== 0) throw new Error(`槽位擦除失败: ${MB_ERR[er[1]] || er[1]}`);
+            if (er[1] !== 0) throw new Error(L('槽位擦除失败: ', 'Slot erase failed: ') + (MB_ERR[er[1]] || er[1]));
 
             const hasAssets = !!parsed.assetPack;
             const imgSpan = hasAssets ? 72 : 85;
-            log(`[槽位 ${targetSlot}] 写入镜像 ${img.length.toLocaleString()} B…`, 'info');
+            log(L(`[槽位 ${targetSlot}] 写入镜像 ${img.length.toLocaleString()} B…`, `[Slot ${targetSlot}] writing image ${img.length.toLocaleString()} B…`), 'info');
             for (let off = 0; off < img.length; off += CHUNK_SIZE) {
-              if (abortReq) throw new Error('用户中止操作');
+              if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
               const chunk = img.subarray(off, Math.min(off + CHUNK_SIZE, img.length));
               const wp = new Uint8Array(16 + chunk.length);
               const wdv = new DataView(wp.buffer);
@@ -1509,9 +1532,9 @@
               wdv.setUint16(10, chunk.length, true); wdv.setUint32(12, ts, true);
               wp.set(chunk, 16);
               const wr = await sendAndWait(io, wp, 'k5', ID_MB_WREP, 4000);
-              if (wr[1] !== 0) throw new Error(`写入 0x${(MB_SLOT_IMG_OFFSET + off).toString(16)} 失败: ${MB_ERR[wr[1]] || wr[1]}`);
+              if (wr[1] !== 0) throw new Error(L(`写入 0x${(MB_SLOT_IMG_OFFSET + off).toString(16)} 失败: `, `Write at 0x${(MB_SLOT_IMG_OFFSET + off).toString(16)} failed: `) + (MB_ERR[wr[1]] || wr[1]));
               setProgress(10 + ((off + chunk.length) / img.length) * imgSpan,
-                `槽位 ${targetSlot} 写入中 ${Math.round(((off + chunk.length) / img.length) * 100)}%`);
+                L(`槽位 ${targetSlot} 写入中 ${Math.round(((off + chunk.length) / img.length) * 100)}%`, `Writing slot ${targetSlot} ${Math.round(((off + chunk.length) / img.length) * 100)}%`));
             }
 
             const hdr = new Uint8Array(64);
@@ -1531,7 +1554,7 @@
             hpdv.setUint16(10, 64, true); hpdv.setUint32(12, ts, true);
             hp.set(hdr, 16);
             const hr = await sendAndWait(io, hp, 'k5', ID_MB_WREP, 4000);
-            if (hr[1] !== 0) throw new Error(`写入 FMB1 头失败: ${MB_ERR[hr[1]] || hr[1]}`);
+            if (hr[1] !== 0) throw new Error(L('写入 FMB1 头失败: ', 'Writing the FMB1 header failed: ') + (MB_ERR[hr[1]] || hr[1]));
 
             setProgress(10 + imgSpan + 2, L(`槽位 ${targetSlot} 机内校验 CRC-32…`, `Checking slot ${targetSlot} CRC-32 on the radio…`));
             const vp = new Uint8Array(6);
@@ -1540,17 +1563,17 @@
             vp[4] = targetSlot; vp[5] = 0;
             const vr = await sendAndWait(io, vp, 'k5', ID_MB_VREP, 10000);
             if (vr[5] !== 0 || u32LE(vr, 0) !== crc) {
-              throw new Error(`机内校验失败: ${MB_ERR[vr[5]] || vr[5]}`);
+              throw new Error(L('机内校验失败: ', 'On-radio check failed: ') + (MB_ERR[vr[5]] || vr[5]));
             }
 
             if (hasAssets) {
-              log(`[槽位 ${targetSlot}] 检测到配套 FWA1 片外资源，同步写入槽位 ${targetSlot} 资源区…`, 'info');
+              log(L(`[槽位 ${targetSlot}] 检测到配套 FWA1 片外资源，同步写入槽位 ${targetSlot} 资源区…`, `[Slot ${targetSlot}] matching FWA1 assets found, writing them to slot ${targetSlot}…`), 'info');
               await writeAssetPackToSlot(io, ts, targetSlot, parsed.assetPack, 85, 14);
             }
 
             await mbReadSlotInfo(io, targetSlot);
             setProgress(100, L(`槽位 ${targetSlot} 写入并校验完成`, `Slot ${targetSlot} written and verified`), 'ok');
-            log(`[槽位 ${targetSlot}] 写入并校验通过 (${nameStr} ${verStr}, CRC32=${hex32(crc)})！按住 MENU 开机即可切换。`, 'ok');
+            log(L(`[槽位 ${targetSlot}] 写入并校验通过 (${nameStr} ${verStr}, CRC32=${hex32(crc)})！按住 MENU 开机即可切换。`, `[Slot ${targetSlot}] written and checked (${nameStr} ${verStr}, CRC32=${hex32(crc)}). Hold MENU while switching on to choose it.`), 'ok');
           }
           setStatus('ok', I18N[lang].st_done);
         } catch (e) {
@@ -1563,9 +1586,9 @@
 
       function renderAppsTable() {
         const installed = appSlotsState.filter(Boolean);
-        els.appsStats.textContent = `已装 ${installed.length} / ${APP_SLOT_COUNT} 槽`;
+        els.appsStats.textContent = L(`已装 ${installed.length} / ${APP_SLOT_COUNT} 槽`, `${installed.length} / ${APP_SLOT_COUNT} slots used`);
         if (installed.length === 0) {
-          els.appsTableBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">暂无已安装小程序（或尚未扫描）</td></tr>';
+          els.appsTableBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">' + L('暂无已安装小程序（或尚未扫描）', 'No apps installed (or not scanned yet)') + '</td></tr>';
           return;
         }
         els.appsTableBody.innerHTML = '';
@@ -1586,8 +1609,8 @@
             <td class="mono">${sc}${fl.length ? ' · ' + fl.join(',') : ''}</td>
             <td>
               <div style="display:flex;gap:5px;">
-                <button class="btn btn-secondary btn-sm" data-app-bak="${s}">备份</button>
-                <button class="btn btn-danger btn-sm" data-app-del="${s}">卸载</button>
+                <button class="btn btn-secondary btn-sm" data-app-bak="${s}">${L('备份', 'Back up')}</button>
+                <button class="btn btn-danger btn-sm" data-app-del="${s}">${L('卸载', 'Remove')}</button>
               </div>
             </td>
           `;
@@ -1600,7 +1623,7 @@
           b.addEventListener('click', () => {
             const slot = parseInt(b.dataset.appDel, 10);
             const name = appSlotsState[slot] ? appSlotsState[slot].name : `#${slot}`;
-            if (confirm(`确认彻底卸载槽位 ${slot} 的 ${name}（含其本地配置）？`)) runAppDelete(slot);
+            if (confirm(L(`确认彻底卸载槽位 ${slot} 的 ${name}（含其本地配置）？`, `Remove ${name} from slot ${slot}, including its settings?`))) runAppDelete(slot);
           });
         });
       }
@@ -1608,7 +1631,7 @@
       async function scanAllAppSlots(io, progBase = 0, progSpan = 100) {
         const res = new Array(APP_SLOT_COUNT).fill(null);
         for (let s = 0; s < APP_SLOT_COUNT; s++) {
-          if (abortReq) throw new Error('用户中止操作');
+          if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
           const p = new Uint8Array(6);
           const dv = new DataView(p.buffer);
           dv.setUint16(0, ID_AP_INFO, true); dv.setUint16(2, 2, true);
@@ -1642,7 +1665,7 @@
           const cnt = slots.filter(Boolean).length;
           setProgress(100, L(`扫描完成 · 已安装 ${cnt} / ${APP_SLOT_COUNT} 个小程序`, `Scan done · ${cnt} / ${APP_SLOT_COUNT} apps installed`), 'ok');
           setStatus('ok', I18N[lang].st_done);
-          log(`小程序槽位扫描完成：共发现 ${cnt} 个已安装应用。`, 'ok');
+          log(L(`小程序槽位扫描完成：共发现 ${cnt} 个已安装应用。`, `App slots scanned: ${cnt} apps installed.`), 'ok');
         } catch (e) {
           handleSessionError(e);
         } finally {
@@ -1667,21 +1690,21 @@
             let target = slots.findIndex(x => x && x.name === app.name);
             const isUpdate = (target >= 0);
             if (target < 0) target = slots.findIndex(x => !x);
-            if (target < 0) throw new Error(`没有空闲小程序槽位（已满 ${APP_SLOT_COUNT} 个）`);
+            if (target < 0) throw new Error(L(`没有空闲小程序槽位（已满 ${APP_SLOT_COUNT} 个）`, `No free app slot (all ${APP_SLOT_COUNT} used)`));
 
             const baseP = 20 + i * span;
-            log(`[App 槽 ${target}] ${isUpdate ? '更新(保留配置)' : '安装'} ${app.name} ${app.version} (${app.codeSize}B code, ${app.assetSize}B assets)…`, 'info');
+            log(`[${L('App 槽', 'App slot')} ${target}] ${isUpdate ? L('更新(保留配置)', 'updating (settings kept)') : L('安装', 'installing')} ${app.name} ${app.version} (${app.codeSize}B code, ${app.assetSize}B assets)…`, 'info');
 
             const ep = new Uint8Array(10);
             const edv = new DataView(ep.buffer);
             edv.setUint16(0, ID_AP_ERASE, true); edv.setUint16(2, 6, true);
             ep[4] = target; ep[5] = isUpdate ? 0 : 1; edv.setUint32(6, ts, true);
             const er = await sendAndWait(io, ep, 'k5', ID_AP_EREP, 5000);
-            if (er[1] !== 0) throw new Error(`槽位 ${target} 擦除失败: ${APP_ERR[er[1]] || er[1]}`);
+            if (er[1] !== 0) throw new Error(L(`槽位 ${target} 擦除失败: `, `Slot ${target} erase failed: `) + (APP_ERR[er[1]] || er[1]));
 
             const writeBlock = async (baseOff, data) => {
               for (let off = 0; off < data.length; off += CHUNK_SIZE) {
-                if (abortReq) throw new Error('用户中止操作');
+                if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
                 const chunk = data.subarray(off, Math.min(off + CHUNK_SIZE, data.length));
                 const wp = new Uint8Array(16 + chunk.length);
                 const wdv = new DataView(wp.buffer);
@@ -1690,7 +1713,7 @@
                 wdv.setUint16(10, chunk.length, true); wdv.setUint32(12, ts, true);
                 wp.set(chunk, 16);
                 const wr = await sendAndWait(io, wp, 'k5', ID_AP_WREP, 4000);
-                if (wr[1] !== 0) throw new Error(`槽位 ${target} 写入失败: ${APP_ERR[wr[1]] || wr[1]}`);
+                if (wr[1] !== 0) throw new Error(L(`槽位 ${target} 写入失败: `, `Slot ${target} write failed: `) + (APP_ERR[wr[1]] || wr[1]));
               }
             };
 
@@ -1711,9 +1734,9 @@
             vp[4] = target; vp[5] = 0;
             const vr = await sendAndWait(io, vp, 'k5', ID_AP_VREP, 4000);
             if (vr[1] !== 0) {
-              log(`[App 槽 ${target}] ${app.name} 校验警告：${APP_ERR[vr[1]] || vr[1]}（可能非 K10 构建或能力不匹配）`, 'warn');
+              log(L(`[App 槽 ${target}] ${app.name} 校验警告：${APP_ERR[vr[1]] || vr[1]}（可能非 K10 构建或能力不匹配）`, `[App slot ${target}] ${app.name} check warning: ${APP_ERR[vr[1]] || vr[1]} (maybe not a K10 build, or a capability is missing)`), 'warn');
             } else {
-              log(`[App 槽 ${target}] ${app.name} ${app.version} 安装成功！`, 'ok');
+              log(L(`[App 槽 ${target}] ${app.name} ${app.version} 安装成功！`, `[App slot ${target}] ${app.name} ${app.version} installed.`), 'ok');
             }
             slots[target] = {
               slot: target, name: app.name, version: app.version,
@@ -1749,12 +1772,12 @@
           edv.setUint16(0, ID_AP_ERASE, true); edv.setUint16(2, 6, true);
           ep[4] = slot; ep[5] = 1; edv.setUint32(6, ts, true);
           const er = await sendAndWait(io, ep, 'k5', ID_AP_EREP, 5000);
-          if (er[1] !== 0) throw new Error(`卸载失败: ${APP_ERR[er[1]] || er[1]}`);
+          if (er[1] !== 0) throw new Error(L('卸载失败: ', 'Remove failed: ') + (APP_ERR[er[1]] || er[1]));
           appSlotsState[slot] = null;
           renderAppsTable();
           setProgress(100, L(`槽位 ${slot} 已卸载`, `Slot ${slot} uninstalled`), 'ok');
           setStatus('ok', I18N[lang].st_done);
-          log(`[App 槽 ${slot}] 已彻底卸载。`, 'ok');
+          log(L(`[App 槽 ${slot}] 已彻底卸载。`, `[App slot ${slot}] removed.`), 'ok');
         } catch (e) {
           handleSessionError(e);
         } finally {
@@ -1781,13 +1804,13 @@
               rp[4] = slot; rp[5] = 0; rdv.setUint32(6, offset + off, true);
               rdv.setUint16(10, n, true); rdv.setUint32(12, ts, true);
               const rr = await sendAndWait(io, rp, 'k5', ID_AP_RREP, 3000);
-              if (rr[1] !== 0) throw new Error(`读取槽位 ${slot} 失败: ${APP_ERR[rr[1]] || rr[1]}`);
+              if (rr[1] !== 0) throw new Error(L(`读取槽位 ${slot} 失败: `, `Reading slot ${slot} failed: `) + (APP_ERR[rr[1]] || rr[1]));
               out.set(rr.subarray(8, 8 + n), off);
             }
             return out;
           };
           const hdr = await readRange(0, 64);
-          if (u32LE(hdr, 0) !== APP_MAGIC) throw new Error('该槽位无有效 FAP1 头');
+          if (u32LE(hdr, 0) !== APP_MAGIC) throw new Error(L('该槽位无有效 FAP1 头', 'No valid FAP1 header in this slot'));
           const name = cstr(hdr, 20, 16) || `slot${slot}`;
           const codeSz = u32LE(hdr, 8), assetSz = u16LE(hdr, 60);
           setProgress(30, L(`读取 ${name} 代码 (${codeSz} B)…`, `Reading ${name} code (${codeSz} B)…`));
@@ -1804,7 +1827,7 @@
           URL.revokeObjectURL(a.href);
           setProgress(100, L(`已备份 ${a.download}`, `Backed up ${a.download}`), 'ok');
           setStatus('ok', I18N[lang].st_done);
-          log(`已从槽位 ${slot} 备份小程序：${a.download} (${blobBytes.length} B)`, 'ok');
+          log(L(`已从槽位 ${slot} 备份小程序：${a.download} (${blobBytes.length} B)`, `Backed up the app in slot ${slot}: ${a.download} (${blobBytes.length} B)`), 'ok');
         } catch (e) {
           handleSessionError(e);
         } finally {
@@ -1829,11 +1852,11 @@
           hdv.setUint32(4, sessionId, true); hdv.setUint32(8, utc, true);
           const hr = await sendAndWait(io, hello, 'plain8408', ID_K10_HREP, 3000);
           const fwStr = cstr(hr, 0, 16);
-          log(`校准备份握手成功，固件：${fwStr}`, 'ok');
+          log(L(`校准备份握手成功，固件：${fwStr}`, `Calibration backup: connected, firmware ${fwStr}`), 'ok');
 
           const out = new Uint8Array(CAL_SIZE);
           for (let off = 0; off < CAL_SIZE; off += 128) {
-            if (abortReq) throw new Error('用户中止操作');
+            if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
             const req = new Uint8Array(16);
             const rdv = new DataView(req.buffer);
             rdv.setUint16(0, ID_K10_READ, true); rdv.setUint16(2, 12, true);
@@ -1849,7 +1872,7 @@
                 }
               } catch (_) {}
             }
-            if (!blk) throw new Error(`读取 0x${(CAL_BASE + off).toString(16)} 失败`);
+            if (!blk) throw new Error(L(`读取 0x${(CAL_BASE + off).toString(16)} 失败`, `Reading 0x${(CAL_BASE + off).toString(16)} failed`));
             out.set(blk, off);
             setProgress(((off + 128) / CAL_SIZE) * 100, L(`读取校准区 ${off + 128} / ${CAL_SIZE} B`, `Reading calibration ${off + 128} / ${CAL_SIZE} B`));
           }
@@ -1865,13 +1888,83 @@
 
           setProgress(100, L('校准区读取完成 (4,096 B)', 'Calibration read (4,096 B)'), 'ok');
           setStatus('ok', I18N[lang].st_done);
-          log(`校准扇区备份就绪 (4,096 B, SHA-256=${hash.slice(0, 16)}…)。请点击“下载备份”。`, 'ok');
+          log(L(`校准扇区备份就绪 (4,096 B, SHA-256=${hash.slice(0, 16)}…)。请点击“下载备份”。`, `Calibration sector read (4,096 B, SHA-256=${hash.slice(0, 16)}…). Click "Download backup".`), 'ok');
         } catch (e) {
           handleSessionError(e);
         } finally {
           await closeSerial();
           busy = false; abortReq = false; updateButtons();
         }
+      }
+
+      /* whole external flash, 128 B per 0x02C3 read; stops at the first address the firmware refuses */
+      const FULL_SIZE = 0x400000;
+      let fullBytes = null;
+      async function runFullRead() {
+        if (busy) return;
+        busy = true; abortReq = false; fullBytes = null; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
+        const out = new Uint8Array(FULL_SIZE);
+        let got = 0;
+        try {
+          const io = await openSerial(false);
+          const sessionId = 0x4B313050;
+          const hello = new Uint8Array(16);
+          const hdv = new DataView(hello.buffer);
+          hdv.setUint16(0, ID_K10_HELLO, true); hdv.setUint16(2, 12, true);
+          hdv.setUint32(4, sessionId, true); hdv.setUint32(8, (Math.floor(Date.now() / 1000)) >>> 0, true);
+          const hr = await sendAndWait(io, hello, 'plain8408', ID_K10_HREP, 3000);
+          log(L(`整片备份：已连接，固件 ${cstr(hr, 0, 16)}`, `Full backup: connected, firmware ${cstr(hr, 0, 16)}`), 'ok');
+          const t0 = performance.now();
+          for (let off = 0; off < FULL_SIZE; off += 128) {
+            if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+            const req = new Uint8Array(16);
+            const rdv = new DataView(req.buffer);
+            rdv.setUint16(0, ID_K10_READ, true); rdv.setUint16(2, 12, true);
+            rdv.setUint32(4, off, true); rdv.setUint16(8, 128, true);
+            rdv.setUint16(10, 0, true); rdv.setUint32(12, sessionId, true);
+            let blk = null;
+            for (let t = 0; t < 3 && !blk; t++) {
+              try {
+                const rr = await sendAndWait(io, req, 'plain8408', ID_K10_RREP, 1500);
+                if (u32LE(rr, 0) === off && u16LE(rr, 4) === 128) blk = rr.subarray(8, 8 + 128);
+              } catch (_) {}
+            }
+            if (!blk) {
+              log(L(`0x${off.toString(16).toUpperCase()} 读不到（固件不让读或电台没回应），备份到此为止`, `0x${off.toString(16).toUpperCase()} could not be read (refused by the firmware or no answer); the backup stops here`), 'warn');
+              break;
+            }
+            out.set(blk, off); got = off + 128;
+            if ((off & 0x3FFF) === 0) {
+              const sec = (performance.now() - t0) / 1000, left = sec / (got / FULL_SIZE) - sec;
+              setProgress((got / FULL_SIZE) * 100, L(`读取 ${(got / 1048576).toFixed(2)} / 4 MB · 剩约 ${Math.ceil(left / 60)} 分钟`, `Read ${(got / 1048576).toFixed(2)} / 4 MB · about ${Math.ceil(left / 60)} min left`));
+            }
+          }
+          if (got === 0) throw new Error(L('一个块都没读到', 'Nothing could be read'));
+          fullBytes = out.subarray(0, got);
+          const hash = await sha256Hex(fullBytes);
+          $('fullBadge').textContent = `${(got / 1048576).toFixed(2)} MB`;
+          setProgress(100, L(`整片备份读完 ${got.toLocaleString()} B`, `Full backup read: ${got.toLocaleString()} B`), 'ok');
+          setStatus('ok', I18N[lang].st_done);
+          log(L(`整片备份就绪 (${got.toLocaleString()} B, SHA-256=${hash.slice(0, 16)}…)。请点击“下载”。`, `Full backup ready (${got.toLocaleString()} B, SHA-256=${hash.slice(0, 16)}…). Click "Download".`), 'ok');
+        } catch (e) {
+          if (got > 0) { fullBytes = out.subarray(0, got); log(L(`已读 ${got.toLocaleString()} B，可以下载已读部分`, `${got.toLocaleString()} B read; the part read can be downloaded`), 'warn'); }
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons();
+        }
+      }
+      function downloadFull() {
+        if (!fullBytes) return;
+        const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([fullBytes], { type: 'application/octet-stream' }));
+        a.download = `k10_flash_full_${fullBytes.length === FULL_SIZE ? '4MB' : '0x' + fullBytes.length.toString(16)}_${stamp}.bin`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        log(L(`已保存整片备份：${a.download}`, `Full backup saved: ${a.download}`), 'ok');
       }
 
       function downloadCalibration() {
@@ -1883,7 +1976,7 @@
         a.download = `k10_calibration_0x020000_${stamp}.bin`;
         a.click();
         URL.revokeObjectURL(a.href);
-        log(`已保存校准备份文件：${a.download}`, 'ok');
+        log(L(`已保存校准备份文件：${a.download}`, `Calibration backup saved: ${a.download}`), 'ok');
       }
 
       function handleSessionError(err) {
@@ -1893,7 +1986,7 @@
           setProgress(0, I18N[lang].prog_ready);
         } else {
           const msg = err && err.message ? err.message : String(err);
-          log(`错误：${msg}`, 'err');
+          log(L(`错误：${msg}`, `Error: ${msg}`), 'err');
           setStatus('err', I18N[lang].st_err);
           setProgress(parseFloat(els.progressFill.style.width) || 0, L('操作失败', 'Failed'), 'err');
         }
@@ -1914,10 +2007,10 @@
           if (parsed.assetPack) {
             pendingAssetPack = parsed.assetPack;
             els.metaAssets.className = 'ok-txt';
-            els.metaAssets.textContent = `包含 ${parsed.assetPack.bytes.length.toLocaleString()} B · Build ${parsed.assetPack.buildId.slice(0, 12)}…`;
+            els.metaAssets.textContent = L(`包含 ${parsed.assetPack.bytes.length.toLocaleString()} B · Build ${parsed.assetPack.buildId.slice(0, 12)}…`, `Included, ${parsed.assetPack.bytes.length.toLocaleString()} B · Build ${parsed.assetPack.buildId.slice(0, 12)}…`);
             els.assetsCallout.style.display = 'block';
             els.assetsStatusBadge.className = 'badge info';
-            els.assetsStatusBadge.textContent = `待同步 · ${parsed.assetPack.bytes.length} B`;
+            els.assetsStatusBadge.textContent = L(`待同步 · ${parsed.assetPack.bytes.length} B`, `To sync · ${parsed.assetPack.bytes.length} B`);
           } else {
             els.metaAssets.className = '';
             els.metaAssets.textContent = L('无（纯片内镜像）', 'none (plain image)');
@@ -1929,7 +2022,7 @@
           els.metaFmtSize.textContent = e.message;
           els.metaVec.textContent = '—';
           els.metaAssets.textContent = '—';
-          log(`固件无效：${e.message}`, 'err');
+          log(L(`固件无效：${e.message}`, `Invalid firmware: ${e.message}`), 'err');
         }
         updateButtons();
       }
@@ -1942,9 +2035,9 @@
           els.assetsStatusBadge.className = 'badge info';
           els.assetsStatusBadge.textContent = `${file.name} · ${pack.bytes.length} B`;
           els.assetsCallout.style.display = 'block';
-          log(`已加载独立片外资源包：${file.name} (${pack.bytes.length} B, Build-ID=${pack.buildId})`, 'ok');
+          log(L(`已加载独立片外资源包：${file.name} (${pack.bytes.length} B, Build-ID=${pack.buildId})`, `Loaded asset pack: ${file.name} (${pack.bytes.length} B, Build-ID=${pack.buildId})`), 'ok');
         } catch (e) {
-          log(`资源包无效：${e.message}`, 'err');
+          log(L(`资源包无效：${e.message}`, `Invalid asset pack: ${e.message}`), 'err');
         }
         updateButtons();
       }
@@ -1959,11 +2052,11 @@
           r.fileLbl.textContent = `${file.name} (${parsed.img.length.toLocaleString()} B${parsed.assetPack ? ' + FWA1' : ''})`;
           r.fileLbl.style.color = '#86efac';
           if (!r.inpName.value.trim()) r.inpName.value = parsed.defaultName;
-          log(`[槽位 ${slot}] 已选：${file.name} (${parsed.img.length} B, Reset=${hex32(parsed.rv)})`, 'ok');
+          log(L(`[槽位 ${slot}] 已选：${file.name} (${parsed.img.length} B, Reset=${hex32(parsed.rv)})`, `[Slot ${slot}] selected: ${file.name} (${parsed.img.length} B, Reset=${hex32(parsed.rv)})`), 'ok');
         } catch (e) {
-          r.fileLbl.textContent = `无效: ${e.message}`;
+          r.fileLbl.textContent = L(`无效: ${e.message}`, `Invalid: ${e.message}`); r.fileLbl.removeAttribute('data-zh');
           r.fileLbl.style.color = '#fca5a5';
-          log(`[槽位 ${slot}] 文件无效：${e.message}`, 'err');
+          log(L(`[槽位 ${slot}] 文件无效：${e.message}`, `[Slot ${slot}] invalid file: ${e.message}`), 'err');
         }
         updateButtons();
       }
@@ -2195,15 +2288,17 @@
       els.btnAppsClearQueue.addEventListener('click', () => { appQueue = []; renderAppQueue(); });
 
       els.btnCalRead.addEventListener('click', runCalRead);
+      $('btnFullRead').addEventListener('click', runFullRead);
+      $('btnFullSave').addEventListener('click', downloadFull);
       els.btnCalSave.addEventListener('click', downloadCalibration);
 
       els.toggleConsole.addEventListener('click', () => {
         const hidden = els.console.classList.toggle('collapsed');
-        els.toggleConsole.textContent = (hidden ? '▸ ' : '▾ ') + (lang === 'zh' ? '控制台日志' : 'Console Log');
+        els.toggleConsole.textContent = (hidden ? '▸ ' : '▾ ') + L('控制台日志', 'Console Log');
       });
       els.btnClearLog.addEventListener('click', () => { els.console.innerHTML = ''; });
       els.btnCopyLog.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(els.console.innerText); log('日志已复制。', 'dim'); } catch (_) {}
+        try { await navigator.clipboard.writeText(els.console.innerText); log(L('日志已复制。', 'Log copied.'), 'dim'); } catch (_) {}
       });
       els.langBtn.addEventListener('click', () => { lang = (lang === 'zh') ? 'en' : 'zh'; applyLang(); });
 
