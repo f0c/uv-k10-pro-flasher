@@ -330,6 +330,7 @@
         <span class="dot"></span>
         <span id="statusText" data-i18n="st_idle">未连接</span>
       </div>
+      <button id="btnSwitchPort" class="btn-ghost" type="button" style="display:none;" data-i18n="btn_switch_port">切换串口</button>
       <button id="langBtn" class="btn-ghost" type="button">EN / 中文</button>
     </div>
   </header>
@@ -485,6 +486,8 @@
         <div class="actions">
           <button id="btnAppsInstall" class="btn btn-primary" type="button" disabled data-i18n="btn_apps_install">批量安装 / 更新队列</button>
           <button id="btnAppsClearQueue" class="btn btn-secondary" type="button" disabled data-i18n="btn_clear_queue">清空队列</button>
+          <button id="btnAppsDelSelected" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_apps_del_sel">卸载选中</button>
+          <button id="btnAppsDelAll" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_apps_del_all">全部清空</button>
           <span id="appsStats" class="apps-summary" style="margin-left:auto;"></span>
         </div>
 
@@ -492,6 +495,7 @@
           <table class="apps-table">
             <thead>
               <tr>
+                <th style="width:28px;"><input id="chkAppsAll" type="checkbox" disabled /></th>
                 <th>#</th>
                 <th data-i18n="th_name">名称</th>
                 <th data-i18n="th_ver">版本</th>
@@ -501,7 +505,7 @@
               </tr>
             </thead>
             <tbody id="appsTableBody">
-              <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;" data-i18n="apps_empty_hint">点击“扫描 64 槽位”读取电台已安装的小程序</td></tr>
+              <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;" data-i18n="apps_empty_hint">点击“扫描 64 槽位”读取电台已安装的小程序</td></tr>
             </tbody>
           </table>
         </div>
@@ -726,7 +730,7 @@
           apps_hint: '<strong>正常开机模式：</strong>外置 Flash <code>0x200000–0x27FFFF</code>（4 MB 芯片的上半部分）共 64 个 8 KiB 小程序槽位（固件 1.2.0 起；更早的固件是 0x1A2000 起 46 个）。必须使用 <code>APP_TARGET=k10 ./compile-app.sh All</code> 编译生成的 <code>.app</code> 文件。支持多选或拖拽批量安装；同名小程序自动原地更新并<strong>保留本地配置</strong>。',
           app_drop_main: '点击选择或拖拽一个或多个 .app 文件批量安装 / 更新',
           app_drop_sub: '如 APRSRX.app、APRSTX.app、Beacon.app、BroadcastFM.app、KISSTNC.app、SWRadio.app',
-          lbl_app_queue: '待安装队列', btn_apps_install: '批量安装 / 更新队列', btn_clear_queue: '清空队列',
+          lbl_app_queue: '待安装队列', btn_apps_install: '批量安装 / 更新队列', btn_clear_queue: '清空队列', btn_switch_port: '切换串口', btn_apps_del_sel: '卸载选中', btn_apps_del_all: '全部清空',
           th_name: '名称', th_ver: '版本', th_size: '代码 / 资源', th_shortcut: '快捷键 / 标志', th_actions: '操作',
           apps_empty_hint: '点击“扫描 64 槽位”读取电台已安装的小程序',
           sstv_title: 'SSTV 彩色图片 (SSTV · 0x300000)', btn_sstv_check: '检查电台图片',
@@ -773,7 +777,7 @@
           apps_hint: '<strong>Normal Mode:</strong> External flash <code>0x200000–0x27FFFF</code> (upper half of the 4 MB part) holds 64 × 8 KiB app slots (firmware 1.2.0 and later; earlier firmware: 46 slots from 0x1A2000). Use <code>.app</code> files built with <code>APP_TARGET=k10 ./compile-app.sh All</code>. Drag multiple files to batch install; same-name apps update in place and <strong>preserve local config</strong>.',
           app_drop_main: 'Click or drag one or more .app files to install / update',
           app_drop_sub: 'e.g. APRSRX.app, APRSTX.app, Beacon.app, BroadcastFM.app, KISSTNC.app, SWRadio.app',
-          lbl_app_queue: 'Install Queue', btn_apps_install: 'Batch Install / Update', btn_clear_queue: 'Clear Queue',
+          lbl_app_queue: 'Install Queue', btn_apps_install: 'Batch Install / Update', btn_clear_queue: 'Clear Queue', btn_switch_port: 'Change Port', btn_apps_del_sel: 'Remove selected', btn_apps_del_all: 'Remove all',
           th_name: 'Name', th_ver: 'Version', th_size: 'Code / Assets', th_shortcut: 'Shortcut / Flags', th_actions: 'Actions',
           apps_empty_hint: 'Click "Scan 64 Slots" to read installed apps from the radio',
           sstv_title: 'SSTV Colour Picture (SSTV · 0x300000)', btn_sstv_check: 'Check Radio Picture',
@@ -1024,7 +1028,7 @@
 
       const $ = id => document.getElementById(id);
       const els = {
-        browserBanner: $('browserBanner'), statusPill: $('statusPill'), statusText: $('statusText'), langBtn: $('langBtn'),
+        browserBanner: $('browserBanner'), statusPill: $('statusPill'), statusText: $('statusText'), btnSwitchPort: $('btnSwitchPort'), langBtn: $('langBtn'),
         dropzone: $('dropzone'), fileInput: $('fileInput'), flashInfo: $('flashInfo'),
         metaFile: $('metaFile'), metaFmtSize: $('metaFmtSize'), metaVec: $('metaVec'), metaAssets: $('metaAssets'), metaDev: $('metaDev'),
         btnFlash: $('btnFlash'), btnProbe: $('btnProbe'), btnAbort: $('btnAbort'),
@@ -1035,7 +1039,7 @@
         btnAppsScan: $('btnAppsScan'), btnAppsAbort: $('btnAppsAbort'),
         appDropzone: $('appDropzone'), appFileInput: $('appFileInput'),
         appQueueBox: $('appQueueBox'), appQueueSummary: $('appQueueSummary'), appQueueList: $('appQueueList'),
-        btnAppsInstall: $('btnAppsInstall'), btnAppsClearQueue: $('btnAppsClearQueue'),
+        btnAppsInstall: $('btnAppsInstall'), btnAppsClearQueue: $('btnAppsClearQueue'), chkAppsAll: $('chkAppsAll'), btnAppsDelSelected: $('btnAppsDelSelected'), btnAppsDelAll: $('btnAppsDelAll'),
         appsStats: $('appsStats'), appsTableBody: $('appsTableBody'),
         sstvStatusBadge: $('sstvStatusBadge'), btnSstvCheck: $('btnSstvCheck'), btnSstvAbort: $('btnSstvAbort'),
         sstvDropzone: $('sstvDropzone'), sstvFileInput: $('sstvFileInput'),
@@ -1053,6 +1057,7 @@
       let mbParsed = [null, null, null, null, null];
       let appQueue = [];
       let appSlotsState = new Array(APP_SLOT_COUNT).fill(null);
+      const selectedAppSlots = new Set();
       let sstvSourceImg = null;
       let sstvEncoded = null;
       let calBytes = null;
@@ -1064,6 +1069,7 @@
       const onlinePicked = new Set();
       let abortReq = false;
       let activePort = null, activeReader = null, activeWriter = null, activeSession = null;
+      let rememberedPort = null;
 
       function log(msg, level = 'info') {
         const ts = new Date().toTimeString().slice(0, 8);
@@ -1177,6 +1183,19 @@
         }
         els.btnAppsInstall.disabled = !ok || busy || appQueue.length === 0;
         els.btnAppsClearQueue.disabled = busy || appQueue.length === 0;
+        const installedCnt = appSlotsState.filter(Boolean).length;
+        if (els.chkAppsAll) els.chkAppsAll.disabled = busy || installedCnt === 0;
+        if (els.btnAppsDelSelected) {
+          els.btnAppsDelSelected.disabled = !ok || busy || selectedAppSlots.size === 0;
+          els.btnAppsDelSelected.textContent = selectedAppSlots.size > 0
+            ? L(`卸载选中 (${selectedAppSlots.size})`, `Remove selected (${selectedAppSlots.size})`)
+            : I18N[lang].btn_apps_del_sel;
+        }
+        if (els.btnAppsDelAll) els.btnAppsDelAll.disabled = !ok || busy || installedCnt === 0;
+        if (els.btnSwitchPort) {
+          els.btnSwitchPort.style.display = rememberedPort ? '' : 'none';
+          els.btnSwitchPort.disabled = !ok || busy;
+        }
         els.btnSstvCheck.disabled = !ok || busy;
         els.btnSstvAbort.disabled = !busy;
         els.btnSstvUpload.disabled = !ok || busy || !sstvEncoded;
@@ -1197,10 +1216,27 @@
         activeReader = activeWriter = activePort = null;
       }
 
-      async function openSerial(encryptedFrames) {
-        const port = await navigator.serial.requestPort();
+      async function openSerial(encryptedFrames, forceChoose = false) {
+        let port = null;
+        let reused = false;
+        if (!forceChoose && rememberedPort) {
+          try {
+            await rememberedPort.open({ baudRate: 38400 });
+            port = rememberedPort;
+            reused = true;
+          } catch (e) {
+            log(L(`上次串口不可用（${e && e.message ? e.message : e}），请重新选择串口。`, `Saved serial port unavailable (${e && e.message ? e.message : e}); please choose a port again.`), 'warn');
+            rememberedPort = null;
+            updateButtons();
+          }
+        }
+        if (!port) {
+          port = await navigator.serial.requestPort();
+          await port.open({ baudRate: 38400 });
+        }
+        rememberedPort = port;
         activePort = port;
-        await port.open({ baudRate: 38400 });
+        updateButtons();
         try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (_) {}
         activeReader = port.readable.getReader();
         activeWriter = port.writable.getWriter();
@@ -1231,8 +1267,32 @@
           }
         })();
 
-        log(L('串口已打开 (38400 bps, DTR/RTS=ON)。', 'Serial port open (38400 bps, DTR/RTS=ON).'), 'dim');
+        log(reused
+          ? L('已复用上次选择的串口 (38400 bps, DTR/RTS=ON)。', 'Reused previously selected serial port (38400 bps, DTR/RTS=ON).')
+          : L('串口已打开 (38400 bps, DTR/RTS=ON)。', 'Serial port open (38400 bps, DTR/RTS=ON).'), 'dim');
         return { frameBuf, session, writer: activeWriter };
+      }
+
+      async function chooseSerialPort() {
+        if (busy || !('serial' in navigator)) return;
+        try {
+          const port = await navigator.serial.requestPort();
+          rememberedPort = port;
+          updateButtons();
+          log(L('已切换并记住新的串口，后续操作将直接复用。', 'Switched and remembered the new serial port for subsequent actions.'), 'ok');
+        } catch (e) {
+          if (!e || e.name !== 'NotFoundError') handleSessionError(e);
+        }
+      }
+
+      if ('serial' in navigator) {
+        navigator.serial.addEventListener('disconnect', e => {
+          if (e.target && e.target === rememberedPort) {
+            rememberedPort = null;
+            updateButtons();
+            log(L('已保存的串口设备已拔出，下次操作将重新选择。', 'Saved serial port unplugged; next action will ask for a port.'), 'warn');
+          }
+        });
       }
 
       async function nextPacket(frameBuf, session, deadlineMs) {
@@ -1673,11 +1733,24 @@
         }
       }
 
+      function syncAppsSelectAll() {
+        if (!els.chkAppsAll) return;
+        const installedCount = appSlotsState.filter(Boolean).length;
+        els.chkAppsAll.disabled = busy || installedCount === 0;
+        els.chkAppsAll.checked = installedCount > 0 && selectedAppSlots.size === installedCount;
+        els.chkAppsAll.indeterminate = selectedAppSlots.size > 0 && selectedAppSlots.size < installedCount;
+      }
+
       function renderAppsTable() {
+        for (const s of Array.from(selectedAppSlots)) {
+          if (!appSlotsState[s]) selectedAppSlots.delete(s);
+        }
         const installed = appSlotsState.filter(Boolean);
         els.appsStats.textContent = L(`已装 ${installed.length} / ${APP_SLOT_COUNT} 槽`, `${installed.length} / ${APP_SLOT_COUNT} slots used`);
+        syncAppsSelectAll();
         if (installed.length === 0) {
-          els.appsTableBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">' + L('暂无已安装小程序（或尚未扫描）', 'No apps installed (or not scanned yet)') + '</td></tr>';
+          els.appsTableBody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">' + L('暂无已安装小程序（或尚未扫描）', 'No apps installed (or not scanned yet)') + '</td></tr>';
+          updateButtons();
           return;
         }
         els.appsTableBody.innerHTML = '';
@@ -1691,6 +1764,7 @@
           if (a.flags & 0x04) fl.push('ExitMain');
           if (a.flags & 0x08) fl.push('SaveScr');
           tr.innerHTML = `
+            <td><input type="checkbox" data-app-sel="${s}" ${selectedAppSlots.has(s) ? 'checked' : ''} /></td>
             <td class="mono">${s}</td>
             <td><strong>${a.name}</strong></td>
             <td class="mono">${a.version}</td>
@@ -1705,6 +1779,15 @@
           `;
           els.appsTableBody.appendChild(tr);
         }
+        els.appsTableBody.querySelectorAll('[data-app-sel]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const slot = parseInt(cb.dataset.appSel, 10);
+            if (cb.checked) selectedAppSlots.add(slot);
+            else selectedAppSlots.delete(slot);
+            syncAppsSelectAll();
+            updateButtons();
+          });
+        });
         els.appsTableBody.querySelectorAll('[data-app-bak]').forEach(b => {
           b.addEventListener('click', () => runAppBackup(parseInt(b.dataset.appBak, 10)));
         });
@@ -1712,9 +1795,10 @@
           b.addEventListener('click', () => {
             const slot = parseInt(b.dataset.appDel, 10);
             const name = appSlotsState[slot] ? appSlotsState[slot].name : `#${slot}`;
-            if (confirm(L(`确认彻底卸载槽位 ${slot} 的 ${name}（含其本地配置）？`, `Remove ${name} from slot ${slot}, including its settings?`))) runAppDelete(slot);
+            if (confirm(L(`确认彻底卸载槽位 ${slot} 的 ${name}（含其本地配置）？`, `Remove ${name} from slot ${slot}, including its settings?`))) runAppsDelete([slot]);
           });
         });
+        updateButtons();
       }
 
       async function scanAllAppSlots(io, progBase = 0, progSpan = 100) {
@@ -1850,30 +1934,50 @@
         }
       }
 
-      async function runAppDelete(slot) {
-        if (busy) return;
+      async function runAppsDelete(slots) {
+        const targets = Array.from(new Set(slots))
+          .filter(s => s >= 0 && s < APP_SLOT_COUNT && appSlotsState[s])
+          .sort((a, b) => a - b);
+        if (busy || targets.length === 0) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, L('选择电台串口…', 'Choose the radio’s serial port…'));
+        setProgress(0, rememberedPort
+          ? L('连接电台串口…', 'Connecting to the radio…')
+          : L('选择电台串口…', 'Choose the radio’s serial port…'));
+        let removed = 0;
         try {
           const io = await openSerial(true);
           const { ts } = await k5Handshake(io);
-          const ep = new Uint8Array(10);
-          const edv = new DataView(ep.buffer);
-          edv.setUint16(0, ID_AP_ERASE, true); edv.setUint16(2, 6, true);
-          ep[4] = slot; ep[5] = 1; edv.setUint32(6, ts, true);
-          const er = await sendAndWait(io, ep, 'k5', ID_AP_EREP, 5000);
-          if (er[1] !== 0) throw new Error(L('卸载失败: ', 'Remove failed: ') + (APP_ERR[er[1]] || er[1]));
-          appSlotsState[slot] = null;
-          renderAppsTable();
-          setProgress(100, L(`槽位 ${slot} 已卸载`, `Slot ${slot} uninstalled`), 'ok');
+          for (let i = 0; i < targets.length; i++) {
+            if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+            const slot = targets[i];
+            const name = appSlotsState[slot] ? appSlotsState[slot].name : `#${slot}`;
+            setProgress((i / targets.length) * 100, L(`正在卸载 ${name} (槽位 ${slot}, ${i + 1}/${targets.length})…`, `Removing ${name} (slot ${slot}, ${i + 1}/${targets.length})…`));
+            const ep = new Uint8Array(10);
+            const edv = new DataView(ep.buffer);
+            edv.setUint16(0, ID_AP_ERASE, true); edv.setUint16(2, 6, true);
+            ep[4] = slot; ep[5] = 1; edv.setUint32(6, ts, true);
+            const er = await sendAndWait(io, ep, 'k5', ID_AP_EREP, 5000);
+            if (er[1] !== 0) throw new Error(L(`槽位 ${slot} (${name}) 卸载失败: `, `Removing slot ${slot} (${name}) failed: `) + (APP_ERR[er[1]] || er[1]));
+            appSlotsState[slot] = null;
+            selectedAppSlots.delete(slot);
+            removed++;
+            log(L(`[App 槽 ${slot}] ${name} 已彻底卸载。`, `[App slot ${slot}] ${name} removed.`), 'ok');
+            setProgress(((i + 1) / targets.length) * 100, L(`已卸载 ${i + 1} / ${targets.length}`, `Removed ${i + 1} / ${targets.length}`));
+          }
+          setProgress(100, targets.length === 1
+            ? L(`槽位 ${targets[0]} 已卸载`, `Slot ${targets[0]} uninstalled`)
+            : L(`已批量卸载 ${removed} 个小程序`, `Removed ${removed} apps`), 'ok');
           setStatus('ok', I18N[lang].st_done);
-          log(L(`[App 槽 ${slot}] 已彻底卸载。`, `[App slot ${slot}] removed.`), 'ok');
+          if (targets.length > 1) {
+            log(L(`批量卸载完成：共卸载 ${removed} 个小程序。`, `Batch removal done: ${removed} apps removed.`), 'ok');
+          }
         } catch (e) {
           handleSessionError(e);
         } finally {
           await closeSerial();
-          busy = false; abortReq = false; updateButtons();
+          busy = false; abortReq = false;
+          renderAppsTable();
         }
       }
 
@@ -2621,9 +2725,39 @@
       els.btnSyncAssets.addEventListener('click', () => runAssetsCheckOrSync(true));
 
       els.btnMbRefresh.addEventListener('click', () => runMbAction('refresh', 0));
+      els.btnSwitchPort.addEventListener('click', chooseSerialPort);
       els.btnAppsScan.addEventListener('click', runAppsScan);
       els.btnAppsInstall.addEventListener('click', runAppsBatchInstall);
       els.btnAppsClearQueue.addEventListener('click', () => { appQueue = []; renderAppQueue(); });
+      els.chkAppsAll.addEventListener('change', () => {
+        selectedAppSlots.clear();
+        if (els.chkAppsAll.checked) {
+          for (let s = 0; s < APP_SLOT_COUNT; s++) {
+            if (appSlotsState[s]) selectedAppSlots.add(s);
+          }
+        }
+        renderAppsTable();
+      });
+      els.btnAppsDelSelected.addEventListener('click', () => {
+        const slots = Array.from(selectedAppSlots).filter(s => appSlotsState[s]).sort((a, b) => a - b);
+        if (slots.length === 0) return;
+        const names = slots.map(s => appSlotsState[s].name).join(', ');
+        if (confirm(L(`确认彻底卸载选中的 ${slots.length} 个小程序（含本地配置）？
+${names}`, `Remove ${slots.length} selected apps (including their settings)?
+${names}`))) {
+          runAppsDelete(slots);
+        }
+      });
+      els.btnAppsDelAll.addEventListener('click', () => {
+        const slots = [];
+        for (let s = 0; s < APP_SLOT_COUNT; s++) {
+          if (appSlotsState[s]) slots.push(s);
+        }
+        if (slots.length === 0) return;
+        if (confirm(L(`确认全部清空电台上已安装的 ${slots.length} 个小程序（含所有本地配置）？`, `Remove ALL ${slots.length} installed apps from the radio (including all their settings)?`))) {
+          runAppsDelete(slots);
+        }
+      });
 
       els.btnCalRead.addEventListener('click', runCalRead);
       $('btnFullRead').addEventListener('click', runFullRead);
