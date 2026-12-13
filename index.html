@@ -338,6 +338,16 @@
           <a id="lnkRelease" class="btn btn-secondary" target="_blank" rel="noopener" href="https://github.com/f0c/uv-k10-pro-firmware-custom/releases" data-i18n="lnk_release">发布页</a>
         </div>
       </div>
+      <div class="card" id="stockFwCard">
+        <div class="card-head">
+          <div class="card-title" data-i18n="stock_title">Restore stock firmware</div>
+        </div>
+        <p class="hint" data-i18n="stock_hint">Puts the radio back on the manufacturer's firmware. Same steps as above: switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect USB-C, then choose the language. The calibration is not touched.</p>
+        <div class="actions">
+          <button id="btnStockEn" class="btn btn-secondary" type="button" disabled data-i18n="btn_stock_en">Stock firmware, English v8.02.16</button>
+          <button id="btnStockZh" class="btn btn-secondary" type="button" disabled data-i18n="btn_stock_zh">Stock firmware, Chinese v8.01.49</button>
+        </div>
+      </div>
       <details class="subtle" id="advFlash">
         <summary data-i18n="adv_flash">Advanced: firmware file, probe, assets, resume</summary>
       <div class="card">
@@ -648,6 +658,7 @@
           prog_ready: '就绪', sec_console: '▾ 控制台日志', btn_copy: '复制', btn_clear: '清空',
           no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。',
           online_fw_title: '最新发布的固件',
+          stock_title: '恢复原厂固件', stock_hint: '把电台刷回厂家原版固件。步骤和上面一样：电台关机，<strong>按住 PTT 开机</strong>直到屏幕出现进度条，连上 USB-C，再选语言。不会改动校准数据。', btn_stock_en: '原厂固件 英文版 v8.02.16', btn_stock_zh: '原厂固件 中文版 v8.01.49',
           online_fw_hint: '先在「校准备份」页备份校准数据。然后电台关机，<strong>按住 PTT 开机</strong>直到屏幕出现进度条，用 USB-C 线连上电脑，点<strong>「安装最新固件」</strong>：网页下载最新版本、校验后直接写入，一步完成。写完把电台关机再开机。',
           btn_online_fw: '安装最新固件', lnk_release: '发布页', adv_flash: '高级：选固件文件、检测设备、片外资源、中断续写',
           online_apps_title: '最新发布的小程序',
@@ -685,6 +696,7 @@
           prog_ready: 'Ready', sec_console: '▾ Console Log', btn_copy: 'Copy', btn_clear: 'Clear',
           no_serial: 'Web Serial API is not supported here. Please use desktop Chrome, Edge, or Opera.',
           online_fw_title: 'Latest released firmware',
+          stock_title: 'Restore stock firmware', stock_hint: 'Puts the radio back on the manufacturer\'s firmware. Same steps as above: switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect USB-C, then choose the language. The calibration is not touched.', btn_stock_en: 'Stock firmware, English v8.02.16', btn_stock_zh: 'Stock firmware, Chinese v8.01.49',
           online_fw_hint: 'Back up the calibration first (Calibration tab). Then switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect it over USB-C and click <strong>Install latest firmware</strong>: the page downloads the latest build, checks it and writes it in one go. Switch the radio off and on when it is done.',
           btn_online_fw: 'Install latest firmware', lnk_release: 'Releases', adv_flash: 'Advanced: firmware file, probe, assets, resume',
           online_apps_title: 'Latest released apps',
@@ -1052,6 +1064,7 @@
         }
         els.btnAppsScan.disabled = !ok || busy;
         els.btnAppsAbort.disabled = !busy;
+        ['btnStockEn', 'btnStockZh'].forEach(id => { const b = $(id); if (b) b.disabled = !ok || busy || !(stockFiles && stockFiles[id]); });
         if (manifest) {
           $('btnOnlineFw').disabled = busy || !onlineFwFile || !('serial' in navigator);
           $('btnOnlineApps').disabled = busy || onlinePicked.size === 0;
@@ -2106,6 +2119,34 @@
         btn.textContent = tr('btn_online_apps');
         renderOnline();
       }
+      /* stock firmware (raw images unpacked from the manufacturer's _publish.bin), hosted next to this page */
+      const STOCK_FW = {
+        btnStockEn: { file: 'stock/K10PRO_ENG_v8.02.16.raw.bin', size: 118956, sha256: '061759672cc69a1b00420ce6fae67b0756d3db111f8fa4329cadc940dcd17f17' },
+        btnStockZh: { file: 'stock/K10PRO_CHI_v8.01.49.raw.bin', size: 120812, sha256: '5f548e8be22ae5547e542a571dc3acfb164f77772abc9222db34072bcdec42d3' }
+      };
+      var stockFiles = {};   // var: updateButtons() may run before this line
+      // fetched up front, so that the click goes straight to the serial-port chooser
+      Object.entries(STOCK_FW).forEach(([id, entry]) => {
+        fetchStock(entry).then(f => { stockFiles[id] = f; updateButtons(); })
+          .catch(e => log(L(`下载原厂固件失败：${e.message}`, `Stock firmware download failed: ${e.message}`), 'err'));
+      });
+      async function fetchStock(entry) {
+        const r = await fetch(new URL(entry.file, location.href), { cache: 'no-cache' });
+        if (!r.ok) throw new Error(`${entry.file}: HTTP ${r.status}`);
+        const buf = new Uint8Array(await r.arrayBuffer());
+        if (buf.length !== entry.size) throw new Error(`${entry.file}: ${buf.length} B, expected ${entry.size} B`);
+        if (await sha256Hex(buf) !== entry.sha256) throw new Error(`${entry.file}: SHA-256 mismatch`);
+        return new File([buf], entry.file.split('/').pop(), { type: 'application/octet-stream' });
+      }
+      async function installStock(id) {
+        const f = stockFiles[id];
+        if (!f || busy) return;
+        log(L(`恢复原厂固件：${f.name}（已校验 SHA-256）`, `Restoring stock firmware: ${f.name} (SHA-256 checked)`), 'info');
+        await onFlashFile(f);
+        if (!flashParsed) return;
+        await runDfu(true);
+      }
+      Object.keys(STOCK_FW).forEach(id => $(id).addEventListener('click', () => installStock(id)));
       $('btnOnlineFw').addEventListener('click', installOnlineFirmware);
       $('btnOnlineApps').addEventListener('click', queueOnlineApps);
       $('btnPickRec').addEventListener('click', () => {
