@@ -150,6 +150,13 @@
     .callout.info {
       border-color: rgba(59,130,246,0.35); background: var(--accent-soft); color: #bfdbfe;
     }
+    .rescue-steps {
+      margin: 0; padding-left: 20px;
+      display: flex; flex-direction: column; gap: 6px;
+      font-size: 13px; color: var(--muted);
+    }
+    .rescue-steps li::marker { color: var(--warn); font-weight: 700; }
+    .rescue-steps strong { color: var(--text); font-weight: 600; }
 
     .dropzone {
       border: 1.5px dashed var(--border); border-radius: 10px;
@@ -360,6 +367,22 @@
           <button id="btnStockEn" class="btn btn-secondary" type="button" disabled data-i18n="btn_stock_en">Stock firmware, English v8.02.16</button>
           <button id="btnStockZh" class="btn btn-secondary" type="button" disabled data-i18n="btn_stock_zh">Stock firmware, Chinese v8.01.49</button>
         </div>
+      </div>
+      <div class="card" id="rescueCard">
+        <div class="card-head">
+          <div class="card-title" data-i18n="rescue_title">Unbrick &amp; Rescue Guide (Black Screen / Frozen)</div>
+          <span class="badge warn" data-i18n="rescue_badge">Force Bootloader</span>
+        </div>
+        <p class="hint" data-i18n="rescue_intro_hint">The UV-K10 Pro uses a <strong>soft power switch</strong>. If bad firmware freezes or bricks the radio, toggling the switch or holding PTT alone may do nothing. Completely drain power first, then follow these steps in order:</p>
+        <ol class="rescue-steps">
+          <li data-i18n="rescue_step1"><strong>Cut all power:</strong> Remove the battery and unplug the USB-C cable, then wait about <strong>30 seconds</strong> for residual power to drain completely.</li>
+          <li data-i18n="rescue_step2"><strong>Turn the switch ON first:</strong> Flip the power switch to <strong>ON</strong> (the radio has no power yet, so nothing will happen).</li>
+          <li data-i18n="rescue_step3"><strong>Hold PTT:</strong> Press and continuously hold the side <strong>PTT</strong> button.</li>
+          <li data-i18n="rescue_step4"><strong>Insert the battery while holding PTT:</strong> Keep holding PTT without letting go, and snap the battery back in.</li>
+          <li data-i18n="rescue_step5"><strong>Connect directly to your computer:</strong> Plug in a <strong>data-capable USB-C cable</strong> directly into a computer USB port (avoid hubs or charge-only cables).</li>
+          <li data-i18n="rescue_step6"><strong>Release PTT and re-flash:</strong> Once the <strong>progress bar</strong> appears on screen, release PTT and click “Install latest firmware” or “Restore stock firmware” above.</li>
+        </ol>
+        <div class="callout" data-i18n="rescue_key"><strong>Why this works:</strong> Because the switch is already <strong>ON</strong> and <strong>PTT</strong> is already held before power is applied, the MCU boots straight into the factory Bootloader, sees PTT held, and never gives the faulty firmware a chance to run.</div>
       </div>
       <details class="subtle" id="advFlash">
         <summary data-i18n="adv_flash">Advanced: firmware file, probe, assets, resume</summary>
@@ -754,7 +777,17 @@
           online_apps_hint: '都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「下载并安装选中的小程序」，一步直接写入电台（电台正常开机、连着 USB）。',
           btn_pick_rec: '选推荐', btn_pick_all: '全选', btn_pick_none: '全不选', btn_online_apps: '下载并安装选中的小程序',
           on_loading: '读取发布清单…', on_failed: '读不到发布清单', tag_k10: 'K10', tag_up: '上游', on_selected: '已选 {n} 个',
-          on_fw_btn: '安装最新固件 v{v}', on_fetching: '下载中…', on_fw_wait: '正在准备固件…'
+          on_fw_btn: '安装最新固件 v{v}', on_fetching: '下载中…', on_fw_wait: '正在准备固件…',
+          rescue_title: '救砖指南（黑屏 / 死机 / 无法开机）',
+          rescue_badge: '强制进 Bootloader',
+          rescue_intro_hint: 'UV-K10 Pro 的电源开关是<strong>软开关</strong>。刷错固件或固件卡死后，单纯开关机、按住 PTT 开机都可能没有反应，必须先让单片机彻底掉电，再按以下顺序操作：',
+          rescue_step1: '<strong>彻底断电：</strong>拔掉电池和 USB-C 线，静置约 <strong>30 秒</strong>，让余电完全放完。',
+          rescue_step2: '<strong>先把开关拨到 ON：</strong>将电源开关拨到「<strong>开</strong>」的位置（此时电台未通电，不会有任何反应）。',
+          rescue_step3: '<strong>按住 PTT 不放：</strong>持续按住侧面 <strong>PTT</strong> 键。',
+          rescue_step4: '<strong>按着 PTT 装回电池：</strong>一直按住 PTT 不松手，装回电池。',
+          rescue_step5: '<strong>直连电脑 USB 口：</strong>插上<strong>支持数据传输的 USB-C 线</strong>，直接连到电脑本机 USB 口（避免扩展坞或纯充电线）。',
+          rescue_step6: '<strong>出现进度条后重刷：</strong>屏幕出现<strong>进度条</strong>后即可松开 PTT，随后点击上方「安装最新固件」或「恢复原厂固件」重新刷写。',
+          rescue_key: '<strong>原理解析：</strong>关键在于上电前电源开关已经在「<strong>开</strong>」、<strong>PTT</strong> 已经按住。这样单片机一通电就直接从出厂 Bootloader 启动并检测到 PTT 按下，异常固件根本没有机会运行。'
         },
         en: {
           tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (64 Slots)', tab_sstv: 'SSTV Picture', tab_cal: 'Calibration',
@@ -801,7 +834,17 @@
           online_apps_hint: 'All built for the UV-K10 Pro in the firmware repository: “K10” marks apps written or changed for the K10, the others are upstream sources. Tick and click “Download & install selected” to download, verify and write straight to the radio in one step (radio switched on normally, on USB).',
           btn_pick_rec: 'Recommended', btn_pick_all: 'All', btn_pick_none: 'None', btn_online_apps: 'Download & install selected',
           on_loading: 'Reading the release list…', on_failed: 'Release list not available', tag_k10: 'K10', tag_up: 'upstream', on_selected: '{n} selected',
-          on_fw_btn: 'Install latest firmware v{v}', on_fetching: 'Downloading…', on_fw_wait: 'Preparing the firmware…'
+          on_fw_btn: 'Install latest firmware v{v}', on_fetching: 'Downloading…', on_fw_wait: 'Preparing the firmware…',
+          rescue_title: 'Unbrick & Rescue Guide (Black Screen / Frozen)',
+          rescue_badge: 'Force Bootloader',
+          rescue_intro_hint: 'The UV-K10 Pro uses a <strong>soft power switch</strong>. If bad firmware freezes or bricks the radio, toggling the switch or holding PTT alone may do nothing. Completely drain power first, then follow these steps in order:',
+          rescue_step1: '<strong>Cut all power:</strong> Remove the battery and unplug the USB-C cable, then wait about <strong>30 seconds</strong> for residual power to drain completely.',
+          rescue_step2: '<strong>Turn the switch ON first:</strong> Flip the power switch to <strong>ON</strong> (the radio has no power yet, so nothing will happen).',
+          rescue_step3: '<strong>Hold PTT:</strong> Press and continuously hold the side <strong>PTT</strong> button.',
+          rescue_step4: '<strong>Insert the battery while holding PTT:</strong> Keep holding PTT without letting go, and snap the battery back in.',
+          rescue_step5: '<strong>Connect directly to your computer:</strong> Plug in a <strong>data-capable USB-C cable</strong> directly into a computer USB port (avoid hubs or charge-only cables).',
+          rescue_step6: '<strong>Release PTT and re-flash:</strong> Once the <strong>progress bar</strong> appears on screen, release PTT and click “Install latest firmware” or “Restore stock firmware” above.',
+          rescue_key: '<strong>Why this works:</strong> Because the switch is already <strong>ON</strong> and <strong>PTT</strong> is already held before power is applied, the MCU boots straight into the factory Bootloader, sees PTT held, and never gives the faulty firmware a chance to run.'
         }
       };
       let lang = 'en';
@@ -815,7 +858,7 @@
         document.querySelectorAll('[data-i18n]').forEach(el => {
           const k = el.getAttribute('data-i18n');
           if (!d[k]) return;
-          if (k.endsWith('_hint') || k === 'rescue_tip') el.innerHTML = d[k];
+          if (k.endsWith('_hint') || k.startsWith('rescue_')) el.innerHTML = d[k];
           else el.textContent = d[k];
         });
         document.querySelectorAll('[data-zh]').forEach(el => { el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-zh'); });
