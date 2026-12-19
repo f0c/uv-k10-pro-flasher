@@ -2563,8 +2563,7 @@
       function onlineApps() {
         if (!manifest) return [];
         return manifest.apps.map((a, i) => ({ ...a, i })).sort((a, b) =>
-          (a.origin === 'k10' ? 0 : 1) - (b.origin === 'k10' ? 0 : 1) ||
-          (b.recommended ? 1 : 0) - (a.recommended ? 1 : 0) || a.name.localeCompare(b.name));
+          a.name.localeCompare(b.name));
       }
       function renderOnline() {
         const fwBadge = $('onlineFwBadge'), appsBadge = $('onlineAppsBadge'), list = $('onlineAppsList');
