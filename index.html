@@ -368,22 +368,6 @@
           <button id="btnStockZh" class="btn btn-secondary" type="button" disabled data-i18n="btn_stock_zh">Stock firmware, Chinese v8.01.49</button>
         </div>
       </div>
-      <div class="card" id="rescueCard">
-        <div class="card-head">
-          <div class="card-title" data-i18n="rescue_title">Unbrick &amp; Rescue Guide (Black Screen / Frozen)</div>
-          <span class="badge warn" data-i18n="rescue_badge">Force Bootloader</span>
-        </div>
-        <p class="hint" data-i18n="rescue_intro_hint">The UV-K10 Pro uses a <strong>soft power switch</strong>. If bad firmware freezes or bricks the radio, toggling the switch or holding PTT alone may do nothing. Completely drain power first, then follow these steps in order:</p>
-        <ol class="rescue-steps">
-          <li data-i18n="rescue_step1"><strong>Cut all power:</strong> Remove the battery and unplug the USB-C cable, then wait about <strong>30 seconds</strong> for residual power to drain completely.</li>
-          <li data-i18n="rescue_step2"><strong>Turn the switch ON first:</strong> Flip the power switch to <strong>ON</strong> (the radio has no power yet, so nothing will happen).</li>
-          <li data-i18n="rescue_step3"><strong>Hold PTT:</strong> Press and continuously hold the side <strong>PTT</strong> button.</li>
-          <li data-i18n="rescue_step4"><strong>Insert the battery while holding PTT:</strong> Keep holding PTT without letting go, and snap the battery back in.</li>
-          <li data-i18n="rescue_step5"><strong>Connect directly to your computer:</strong> Plug in a <strong>data-capable USB-C cable</strong> directly into a computer USB port (avoid hubs or charge-only cables).</li>
-          <li data-i18n="rescue_step6"><strong>Release PTT and re-flash:</strong> Once the <strong>progress bar</strong> appears on screen, release PTT and click “Install latest firmware” or “Restore stock firmware” above.</li>
-        </ol>
-        <div class="callout" data-i18n="rescue_key"><strong>Why this works:</strong> Because the switch is already <strong>ON</strong> and <strong>PTT</strong> is already held before power is applied, the MCU boots straight into the factory Bootloader, sees PTT held, and never gives the faulty firmware a chance to run.</div>
-      </div>
       <details class="subtle" id="advFlash">
         <summary data-i18n="adv_flash">Advanced: firmware file, probe, assets, resume</summary>
       <div class="card">
@@ -631,6 +615,24 @@
         </div>
       </div>
       <div id="console" role="log" aria-live="polite"></div>
+    </div>
+
+    <!-- Unbrick & Rescue Guide -->
+    <div class="card" id="rescueCard">
+      <div class="card-head">
+        <div class="card-title" data-i18n="rescue_title">Unbrick &amp; Rescue Guide (Black Screen / Frozen)</div>
+        <span class="badge warn" data-i18n="rescue_badge">Force Bootloader</span>
+      </div>
+      <p class="hint" data-i18n="rescue_intro_hint">The UV-K10 Pro uses a <strong>soft power switch</strong>. If bad firmware freezes or bricks the radio, toggling the switch or holding PTT alone may do nothing. Completely drain power first, then follow these steps in order:</p>
+      <ol class="rescue-steps">
+        <li data-i18n="rescue_step1"><strong>Cut all power:</strong> Remove the battery and unplug the USB-C cable, then wait about <strong>30 seconds</strong> for residual power to drain completely.</li>
+        <li data-i18n="rescue_step2"><strong>Turn the switch ON first:</strong> Flip the power switch to <strong>ON</strong> (the radio has no power yet, so nothing will happen).</li>
+        <li data-i18n="rescue_step3"><strong>Hold PTT:</strong> Press and continuously hold the side <strong>PTT</strong> button.</li>
+        <li data-i18n="rescue_step4"><strong>Insert the battery while holding PTT:</strong> Keep holding PTT without letting go, and snap the battery back in.</li>
+        <li data-i18n="rescue_step5"><strong>Connect directly to your computer:</strong> Plug in a <strong>data-capable USB-C cable</strong> directly into a computer USB port (avoid hubs or charge-only cables).</li>
+        <li data-i18n="rescue_step6"><strong>Release PTT and re-flash:</strong> Once the <strong>progress bar</strong> appears on screen, release PTT and click “Install latest firmware” or “Restore stock firmware” above.</li>
+      </ol>
+      <div class="callout" data-i18n="rescue_key"><strong>Why this works:</strong> Because the switch is already <strong>ON</strong> and <strong>PTT</strong> is already held before power is applied, the MCU boots straight into the factory Bootloader, sees PTT held, and never gives the faulty firmware a chance to run.</div>
     </div>
   </main>
 
