@@ -99,6 +99,7 @@
     .pill.busy .dot { background: var(--accent); animation: pulse 1s infinite; }
     .pill.err { border-color: rgba(239,68,68,0.45); background: var(--err-soft); color: #fca5a5; }
     .pill.err .dot { background: var(--err); }
+    .pill-count { font-variant-numeric: tabular-nums; color: var(--text); border-color: rgba(59,130,246,0.3); background: rgba(59,130,246,0.1); }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
 
     .btn-ghost {
@@ -333,6 +334,7 @@
     </nav>
 
     <div class="header-right">
+      <div id="flashCountPill" class="pill pill-count" style="display:none;"></div>
       <div id="statusPill" class="pill">
         <span class="dot"></span>
         <span id="statusText" data-i18n="st_idle">未连接</span>
@@ -867,7 +869,56 @@
         if (!('serial' in navigator)) els.browserBanner.textContent = d.no_serial;
         if (typeof renderAppsTable === 'function' && typeof appSlotsState !== 'undefined') renderAppsTable();
         if (typeof renderOnline === 'function') renderOnline();
+        if (typeof renderFlashCount === 'function') renderFlashCount();
       }
+
+      const FLASH_COUNTER_BASE = 'https://abacus.jasoncameron.dev';
+      const FLASH_COUNTER_NS = 'f0c.github.io-uv-k10-pro-flasher';
+      const FLASH_COUNTER_KEY = 'firmware_flashes';
+      let globalFlashCount = null;
+
+      function renderFlashCount() {
+        const el = $('flashCountPill');
+        if (!el) return;
+        if (typeof globalFlashCount !== 'number' || !Number.isFinite(globalFlashCount)) {
+          el.style.display = 'none';
+          return;
+        }
+        const n = Math.max(0, Math.floor(globalFlashCount));
+        const fmt = n.toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN');
+        el.textContent = lang === 'en' ? `${fmt} ${n === 1 ? 'flash' : 'flashes'}` : `累计烧写 ${fmt} 次`;
+        el.title = L('全站固件烧写成功累计次数（主固件 DFU + 多启动槽位写入）', 'Total successful firmware flashes across all users (DFU + Multiboot)');
+        el.style.display = 'inline-flex';
+      }
+
+      async function callFlashCounter(action) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        try {
+          const res = await fetch(`${FLASH_COUNTER_BASE}/${action}/${FLASH_COUNTER_NS}/${FLASH_COUNTER_KEY}`, {
+            cache: 'no-store',
+            signal: ctrl.signal
+          });
+          if (action === 'get' && res.status === 404) {
+            globalFlashCount = 0;
+            renderFlashCount();
+            return;
+          }
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && typeof data.value === 'number' && Number.isFinite(data.value)) {
+            globalFlashCount = data.value;
+            renderFlashCount();
+          }
+        } catch (_) {
+          // 离线或接口不可达时静默降级，不影响烧写流程
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function fetchFlashCount() { void callFlashCounter('get'); }
+      function recordFlashSuccess() { void callFlashCounter('hit'); }
 
       function hexToBytes(hex) {
         const out = new Uint8Array(hex.length / 2);
@@ -1492,6 +1543,7 @@
           const dt = ((performance.now() - t0) / 1000).toFixed(1);
           setProgress(100, L(`主固件烧录完成 (${pages} 页 · ${dt}s)，请关机再开机`, `Firmware written (${pages} pages · ${dt} s). Switch the radio off and on.`), 'ok');
           setStatus('ok', I18N[lang].st_done);
+          recordFlashSuccess();
           if (flashParsed.assetPack) {
             log(L(`主固件烧录完成 (${pages} 页, ${dt}s)。请松开 PTT 正常开机，然后点击“同步片外资源到运行槽”！`, `Firmware written (${pages} pages, ${dt}s). Release PTT, switch the radio on normally, then click "Sync assets to running slot".`), 'warn');
           } else {
@@ -1767,6 +1819,7 @@
 
             await mbReadSlotInfo(io, targetSlot);
             setProgress(100, L(`槽位 ${targetSlot} 写入并校验完成`, `Slot ${targetSlot} written and verified`), 'ok');
+            recordFlashSuccess();
             log(L(`[槽位 ${targetSlot}] 写入并校验通过 (${nameStr} ${verStr}, CRC32=${hex32(crc)})！按住 MENU 开机即可切换。`, `[Slot ${targetSlot}] written and checked (${nameStr} ${verStr}, CRC32=${hex32(crc)}). Hold MENU while switching on to choose it.`), 'ok');
           }
           setStatus('ok', I18N[lang].st_done);
@@ -2822,6 +2875,7 @@ ${names}`))) {
       if (!('serial' in navigator)) els.browserBanner.classList.add('show');
       applyLang();
       updateButtons();
+      fetchFlashCount();
       log(L('UV-K10 Pro Flasher 已就绪。', 'UV-K10 Pro Flasher ready.'), 'info');
     })();
   </script>
