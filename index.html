@@ -334,7 +334,7 @@
     </nav>
 
     <div class="header-right">
-      <div id="flashCountPill" class="pill pill-count" style="display:none;"></div>
+      <div id="flashCountPill" class="pill pill-count"></div>
       <div id="statusPill" class="pill">
         <span class="dot"></span>
         <span id="statusText" data-i18n="st_idle">未连接</span>
@@ -430,24 +430,6 @@
         </div>
       </div>
       </details>
-
-      <!-- Unbrick & Rescue Guide -->
-      <div class="card" id="rescueCard">
-        <div class="card-head">
-          <div class="card-title" data-i18n="rescue_title">Unbrick &amp; Rescue Guide (Black Screen / Frozen)</div>
-          <span class="badge warn" data-i18n="rescue_badge">Force Bootloader</span>
-        </div>
-        <p class="hint" data-i18n="rescue_intro_hint">The UV-K10 Pro uses a <strong>soft power switch</strong>. If bad firmware freezes or bricks the radio, toggling the switch or holding PTT alone may do nothing. Completely drain power first, then follow these steps in order:</p>
-        <ol class="rescue-steps">
-          <li data-i18n="rescue_step1"><strong>Cut all power:</strong> Remove the battery and unplug the USB-C cable, then wait about <strong>30 seconds</strong> for residual power to drain completely.</li>
-          <li data-i18n="rescue_step2"><strong>Turn the switch ON first:</strong> Flip the power switch to <strong>ON</strong> (the radio has no power yet, so nothing will happen).</li>
-          <li data-i18n="rescue_step3"><strong>Hold PTT:</strong> Press and continuously hold the side <strong>PTT</strong> button.</li>
-          <li data-i18n="rescue_step4"><strong>Insert the battery while holding PTT:</strong> Keep holding PTT without letting go, and snap the battery back in.</li>
-          <li data-i18n="rescue_step5"><strong>Connect directly to your computer:</strong> Plug in a <strong>data-capable USB-C cable</strong> directly into a computer USB port (avoid hubs or charge-only cables).</li>
-          <li data-i18n="rescue_step6"><strong>Release PTT and re-flash:</strong> Once the <strong>progress bar</strong> appears on screen, release PTT and click “Install latest firmware” or “Restore stock firmware” above.</li>
-        </ol>
-        <div class="callout" data-i18n="rescue_key"><strong>Why this works:</strong> Because the switch is already <strong>ON</strong> and <strong>PTT</strong> is already held before power is applied, the MCU boots straight into the factory Bootloader, sees PTT held, and never gives the faulty firmware a chance to run.</div>
-      </div>
     </section>
 
     <!-- TAB 2: 5-SLOT MULTIBOOT (FMB1) -->
@@ -635,6 +617,24 @@
         </div>
       </div>
       <div id="console" role="log" aria-live="polite"></div>
+    </div>
+
+    <!-- Unbrick & Rescue Guide (shown at bottom of Flash tab only) -->
+    <div class="card" id="rescueCard">
+      <div class="card-head">
+        <div class="card-title" data-i18n="rescue_title">Unbrick &amp; Rescue Guide (Black Screen / Frozen)</div>
+        <span class="badge warn" data-i18n="rescue_badge">Force Bootloader</span>
+      </div>
+      <p class="hint" data-i18n="rescue_intro_hint">The UV-K10 Pro uses a <strong>soft power switch</strong>. If bad firmware freezes or bricks the radio, toggling the switch or holding PTT alone may do nothing. Completely drain power first, then follow these steps in order:</p>
+      <ol class="rescue-steps">
+        <li data-i18n="rescue_step1"><strong>Cut all power:</strong> Remove the battery and unplug the USB-C cable, then wait about <strong>30 seconds</strong> for residual power to drain completely.</li>
+        <li data-i18n="rescue_step2"><strong>Turn the switch ON first:</strong> Flip the power switch to <strong>ON</strong> (the radio has no power yet, so nothing will happen).</li>
+        <li data-i18n="rescue_step3"><strong>Hold PTT:</strong> Press and continuously hold the side <strong>PTT</strong> button.</li>
+        <li data-i18n="rescue_step4"><strong>Insert the battery while holding PTT:</strong> Keep holding PTT without letting go, and snap the battery back in.</li>
+        <li data-i18n="rescue_step5"><strong>Connect directly to your computer:</strong> Plug in a <strong>data-capable USB-C cable</strong> directly into a computer USB port (avoid hubs or charge-only cables).</li>
+        <li data-i18n="rescue_step6"><strong>Release PTT and re-flash:</strong> Once the <strong>progress bar</strong> appears on screen, release PTT and click “Install latest firmware” or “Restore stock firmware” above.</li>
+      </ol>
+      <div class="callout" data-i18n="rescue_key"><strong>Why this works:</strong> Because the switch is already <strong>ON</strong> and <strong>PTT</strong> is already held before power is applied, the MCU boots straight into the factory Bootloader, sees PTT held, and never gives the faulty firmware a chance to run.</div>
     </div>
   </main>
 
@@ -875,25 +875,39 @@
       const FLASH_COUNTER_BASE = 'https://abacus.jasoncameron.dev';
       const FLASH_COUNTER_NS = 'f0c.github.io-uv-k10-pro-flasher';
       const FLASH_COUNTER_KEY = 'firmware_flashes';
-      let globalFlashCount = null;
+      const FLASH_COUNTER_CACHE = 'k10_flash_count_cache';
+      let globalFlashCount = (() => {
+        try {
+          const raw = localStorage.getItem(FLASH_COUNTER_CACHE);
+          if (raw === null) return null;
+          const v = Number(raw);
+          return Number.isFinite(v) && v >= 0 ? v : null;
+        } catch (_) {
+          return null;
+        }
+      })();
+
+      function saveFlashCountCache(v) {
+        try { localStorage.setItem(FLASH_COUNTER_CACHE, String(Math.max(0, Math.floor(v)))); } catch (_) {}
+      }
 
       function renderFlashCount() {
         const el = $('flashCountPill');
         if (!el) return;
+        el.title = L('全站固件烧写成功累计次数（主固件 DFU + 多启动槽位写入）', 'Total successful firmware flashes across all users (DFU + Multiboot)');
+        el.style.display = 'inline-flex';
         if (typeof globalFlashCount !== 'number' || !Number.isFinite(globalFlashCount)) {
-          el.style.display = 'none';
+          el.textContent = lang === 'en' ? 'Flashes: —' : '累计烧写 —';
           return;
         }
         const n = Math.max(0, Math.floor(globalFlashCount));
         const fmt = n.toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN');
         el.textContent = lang === 'en' ? `${fmt} ${n === 1 ? 'flash' : 'flashes'}` : `累计烧写 ${fmt} 次`;
-        el.title = L('全站固件烧写成功累计次数（主固件 DFU + 多启动槽位写入）', 'Total successful firmware flashes across all users (DFU + Multiboot)');
-        el.style.display = 'inline-flex';
       }
 
-      async function callFlashCounter(action) {
+      async function callFlashCounter(action, retries = 0) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 5000);
+        const timer = setTimeout(() => ctrl.abort(), 10000);
         try {
           const res = await fetch(`${FLASH_COUNTER_BASE}/${action}/${FLASH_COUNTER_NS}/${FLASH_COUNTER_KEY}`, {
             cache: 'no-store',
@@ -901,24 +915,30 @@
           });
           if (action === 'get' && res.status === 404) {
             globalFlashCount = 0;
+            saveFlashCountCache(0);
             renderFlashCount();
-            return;
+            return true;
           }
-          if (!res.ok) return;
+          if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
           if (data && typeof data.value === 'number' && Number.isFinite(data.value)) {
             globalFlashCount = data.value;
+            saveFlashCountCache(data.value);
             renderFlashCount();
+            return true;
           }
         } catch (_) {
-          // 离线或接口不可达时静默降级，不影响烧写流程
+          if (retries > 0) {
+            setTimeout(() => { void callFlashCounter(action, retries - 1); }, 3000);
+          }
         } finally {
           clearTimeout(timer);
         }
+        return false;
       }
 
-      function fetchFlashCount() { void callFlashCounter('get'); }
-      function recordFlashSuccess() { void callFlashCounter('hit'); }
+      function fetchFlashCount() { void callFlashCounter('get', 1); }
+      function recordFlashSuccess() { void callFlashCounter('hit', 1); }
 
       function hexToBytes(hex) {
         const out = new Uint8Array(hex.length / 2);
@@ -2789,6 +2809,8 @@
           document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
           btn.classList.add('active');
           $('panel-' + btn.dataset.tab).classList.add('active');
+          const rc = $('rescueCard');
+          if (rc) rc.style.display = (btn.dataset.tab === 'flash') ? '' : 'none';
         });
       });
 
