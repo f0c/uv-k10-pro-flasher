@@ -430,6 +430,20 @@
         </div>
       </div>
       </details>
+
+      <!-- Companion iOS App: K10 BLE Plus -->
+      <div class="card" id="plusAppCard">
+        <div class="card-head">
+          <div class="card-title" data-i18n="plus_app_title">Companion iOS App · K10 BLE Plus</div>
+          <span class="badge ok" data-i18n="plus_app_badge">iOS 16+ · Free</span>
+        </div>
+        <p class="hint" data-i18n="plus_app_hint"><strong>BLE Asst Plus for UV-K10 Pro</strong> (<em>K10 BLE Plus</em>) is the companion iOS app built for this custom firmware: stream receive audio to iPhone (including background playback), auto-record every reception, decode SSTV pictures live, view APRS-IS &amp; RF stations on one map, track amateur satellites with AR sky view &amp; live Doppler tuning, and manage 1,024 channels, live radio settings, and calibration backups.</p>
+        <div class="actions">
+          <a class="btn btn-primary" target="_blank" rel="noopener" href="https://apps.apple.com/app/ble-asst-plus-for-uv-k10-pro/id6846593900" data-i18n="plus_app_store">App Store</a>
+          <a class="btn btn-secondary" target="_blank" rel="noopener" href="https://f0c.github.io/uvk10bleplus/" data-i18n="plus_app_site">官网</a>
+          <a class="btn btn-secondary" target="_blank" rel="noopener" href="https://f0c.github.io/uvk10bleplus/guide.html" data-i18n="plus_app_guide">使用说明</a>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 2: 5-SLOT MULTIBOOT (FMB1) -->
@@ -791,7 +805,13 @@
           rescue_step4: '<strong>按着 PTT 装回电池：</strong>一直按住 PTT 不松手，装回电池。',
           rescue_step5: '<strong>直连电脑 USB 口：</strong>插上<strong>支持数据传输的 USB-C 线</strong>，直接连到电脑本机 USB 口（避免扩展坞或纯充电线）。',
           rescue_step6: '<strong>出现进度条后重刷：</strong>屏幕出现<strong>进度条</strong>后即可松开 PTT，随后点击上方「安装最新固件」或「恢复原厂固件」重新刷写。',
-          rescue_key: '<strong>原理解析：</strong>关键在于上电前电源开关已经在「<strong>开</strong>」、<strong>PTT</strong> 已经按住。这样单片机一通电就直接从出厂 Bootloader 启动并检测到 PTT 按下，异常固件根本没有机会运行。'
+          rescue_key: '<strong>原理解析：</strong>关键在于上电前电源开关已经在「<strong>开</strong>」、<strong>PTT</strong> 已经按住。这样单片机一通电就直接从出厂 Bootloader 启动并检测到 PTT 按下，异常固件根本没有机会运行。',
+          plus_app_title: '配套 iOS 蓝牙应用 · K10 BLE Plus',
+          plus_app_badge: 'iOS 16+ · 免费',
+          plus_app_hint: '<strong>BLE Asst Plus for UV-K10 Pro</strong>（桌面名 <em>K10 BLE Plus</em>）是专为本定制固件打造的 iOS 配套应用：支持蓝牙实时收听电台音频（含后台播放）、自动保存每次接收录音、实时解码 SSTV 图片、APRS-IS 与电台接收台站同屏地图显示、业余卫星 AR 寻星与实时多普勒自动调频，以及 1,024 频道写频、免重启改设置与出厂校准备份。',
+          plus_app_store: 'App Store 下载',
+          plus_app_site: '应用官网',
+          plus_app_guide: '使用说明'
         },
         en: {
           tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (64 Slots)', tab_sstv: 'SSTV Picture', tab_cal: 'Calibration',
@@ -848,7 +868,13 @@
           rescue_step4: '<strong>Insert the battery while holding PTT:</strong> Keep holding PTT without letting go, and snap the battery back in.',
           rescue_step5: '<strong>Connect directly to your computer:</strong> Plug in a <strong>data-capable USB-C cable</strong> directly into a computer USB port (avoid hubs or charge-only cables).',
           rescue_step6: '<strong>Release PTT and re-flash:</strong> Once the <strong>progress bar</strong> appears on screen, release PTT and click “Install latest firmware” or “Restore stock firmware” above.',
-          rescue_key: '<strong>Why this works:</strong> Because the switch is already <strong>ON</strong> and <strong>PTT</strong> is already held before power is applied, the MCU boots straight into the factory Bootloader, sees PTT held, and never gives the faulty firmware a chance to run.'
+          rescue_key: '<strong>Why this works:</strong> Because the switch is already <strong>ON</strong> and <strong>PTT</strong> is already held before power is applied, the MCU boots straight into the factory Bootloader, sees PTT held, and never gives the faulty firmware a chance to run.',
+          plus_app_title: 'Companion iOS App · K10 BLE Plus',
+          plus_app_badge: 'iOS 16+ · Free',
+          plus_app_hint: '<strong>BLE Asst Plus for UV-K10 Pro</strong> (<em>K10 BLE Plus</em>) is the companion iOS app built for this custom firmware: stream receive audio to iPhone (including background playback), auto-record every reception, decode SSTV pictures live, view APRS-IS &amp; RF stations on one map, track amateur satellites with AR sky view &amp; live Doppler tuning, and manage 1,024 channels, live radio settings, and calibration backups.',
+          plus_app_store: 'Download on App Store',
+          plus_app_site: 'App Website',
+          plus_app_guide: 'User Guide'
         }
       };
       let lang = 'en';
