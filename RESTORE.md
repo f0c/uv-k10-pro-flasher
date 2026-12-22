@@ -1,19 +1,27 @@
-# Safe External Flash Restore (`restore_ext_flash.py`)
+# External Flash CLI Tool (`restore_ext_flash.py`)
 
-Command-line utility for restoring selected regions of a full 2 MiB or 4 MiB external SPI flash backup (`.bin`) to a UV-K10 Pro running custom firmware with `ENABLE_FEAT_F4HWN_EXT_FLASH_RW` enabled.
+Power-user command-line utility for inspecting, dumping, verifying, restoring, and erasing the UV-K10 Pro's 4 MiB external SPI flash (works with both custom firmware and stock firmware).
 
-## Why a CLI Script Instead of the Web UI
+## Capabilities
 
-The stock K10 write command (`0x02C5`) accepts addresses below `0x1FF000`, which includes the factory calibration sector (`0x020000-0x020FFF`). To eliminate any risk of accidental calibration erasure, this script:
+| Subcommand | Description |
+|---|---|
+| `info` | Probe firmware version, protocol support (`0x073x` raw RW vs. stock `0x02C3`/`0x02C5`), calibration CRC-32 / battery calibration, and SSTV picture header (`0x300000`). |
+| `dump` | Back up the full 4 MiB flash or any contiguous region (`--resume` supported). Prints CRC-32 and SHA-256 on completion. |
+| `verify` | Read-only CRC-32 diff of a 4 KiB / 2 MiB / 4 MiB backup against the radio. |
+| `restore` | Selective or full (`--full`) restore, plus explicit calibration restore (`--restore-calibration`). Dry-run by default; requires `--apply`. |
+| `erase` | Erase 4 KiB-aligned sectors via `0x073A` (protected sectors always skipped; requires `--apply`). |
+| `reboot` | Send `0x05DD` to reboot the radio. |
 
-- **Never calls `0x02C5`.** It only uses `0x0514` (handshake) and `0x073A` / `0x073C` / `0x073E` (erase / write / CRC-32), where the custom firmware enforces hard protection on the calibration sector (`MB_ERR_PROTECTED`).
-- **Always skips protected sectors** with no override flag:
-  - `0x020000-0x020FFF` (4 KiB factory calibration)
-  - `0x1FF000-0x1FFFFF` (4 KiB stock device info)
-- **Probes firmware support first** via a read-only `0x073E` CRC-32 check and aborts immediately if the running firmware does not support it.
-- **Checks calibration CRC-32 before and after** the restore to verify the sector remained unchanged.
-- **Defaults to dry-run.** Nothing is erased or written unless `--apply` is passed.
-- **Compares CRC-32 per 4 KiB sector** before erasing to skip unchanged sectors, skips all-`0xFF` chunks during writes, and verifies CRC-32 again after each modified sector is written.
+## Safety Design
+
+- **Dry-run by default.** Neither `restore` nor `erase` touches flash without `--apply`.
+- **Factory calibration (`0x020000-0x020FFF`)** is skipped unless `--restore-calibration` is explicitly passed. When enabled, it uses the stock K10 protocol (`0x02BC` / `0x02C3` / `0x02C5`, plain CRC-16/0x8408) with full read-back CRC-32 verification and a confirmation prompt (bypass with `--yes`).
+- **Stock device info (`0x1FF000-0x1FFFFF`)** is always skipped with no override flag.
+- **Unchanged sectors are skipped** by default (CRC-32 comparison). Pass `--force-write` to rewrite every sector in range.
+- **Protocol selection (`--proto auto|raw|k10`)**:
+  - `raw` uses custom firmware commands `0x0738` / `0x073A` / `0x073C` / `0x073E` (full 4 MiB read/write/erase/CRC-32).
+  - `k10` uses stock commands `0x02C3` / `0x02C5` (works on stock firmware too; writes allowed on `< 0x1FF000` and `0x300000-0x3FFFFF`).
 
 ## Requirements
 
@@ -24,55 +32,50 @@ The stock K10 write command (`0x02C5`) accepts addresses below `0x1FF000`, which
 pip install pyserial
 ```
 
-- Radio powered on normally (not in DFU mode) and connected via USB-C.
-- Custom firmware built with `ENABLE_FEAT_F4HWN_EXT_FLASH_RW`.
-
-## Usage
-
-### 1. Dry-run (preview target sectors, no serial writes)
-
-```bash
-python3 restore_ext_flash.py --port /dev/cu.usbmodemXXXX backup.bin --region stock
-```
-
-### 2. Verify-only (CRC-32 diff against the radio, no writes)
-
-```bash
-python3 restore_ext_flash.py --port /dev/cu.usbmodemXXXX backup.bin --region all --verify-only
-```
-
-### 3. Restore named region presets
-
-```bash
-python3 restore_ext_flash.py --port COM5 backup.bin --region stock --apply
-```
-
-Available `--region` presets (repeatable):
+## Region Presets (`--region`)
 
 | Preset | Physical Address Range | Contents |
 |---|---|---|
+| `cal` | `0x020000-0x020FFF` | Factory calibration (4 KiB) |
 | `stock-low` | `0x000000-0x01FFFF` | Stock settings, channels, and logs |
 | `stock-assets` | `0x050000-0x0AFFFF` | Stock assets (including Si4732 SSB patch at `0x0A0000`) |
 | `stock` | `0x000000-0x01FFFF`, `0x021000-0x02FFFF`, `0x050000-0x0AFFFF` | All stock areas except calibration |
-| `all` | `0x000000-0x3FFFFF` (or `0x1FFFFF` for 2 MiB files) | Full backup except protected sectors |
+| `multiboot` | `0x030000-0x04FFFF`, `0x102000-0x181FFF` | Multiboot slots |
+| `apps` | `0x200000-0x27FFFF` | Overlay app slots (64 × 8 KiB) |
+| `sstv` | `0x300000-0x31CFFF` | SSTV colour picture |
+| `all-2m` | `0x000000-0x1FFFFF` | First 2 MiB |
+| `all-4m` / `all` | `0x000000-0x3FFFFF` | Full 4 MiB |
 
-### 4. Restore a custom 4 KiB-aligned range
+## Examples
 
 ```bash
-python3 restore_ext_flash.py --port /dev/ttyACM0 backup.bin --range 0x000000:0x020000 --apply
+# 1. Inspect radio & protocol support
+python3 restore_ext_flash.py --port /dev/cu.usbmodemXXXX info
+
+# 2. Full 4 MiB backup (resumable if interrupted)
+python3 restore_ext_flash.py --port COM5 dump k10_full_4MB.bin --region all-4m --resume
+
+# 3. Dump calibration only (4 KiB)
+python3 restore_ext_flash.py --port COM5 dump k10_cal.bin --region cal
+
+# 4. Verify a backup against the radio (read-only)
+python3 restore_ext_flash.py --port COM5 verify k10_full_4MB.bin --full
+
+# 5. Full restore (skips calibration & device info by default)
+python3 restore_ext_flash.py --port COM5 restore k10_full_4MB.bin --full --apply
+
+# 6. Full restore INCLUDING factory calibration (with confirmation prompt)
+python3 restore_ext_flash.py --port COM5 restore k10_full_4MB.bin --full --restore-calibration --apply
+
+# 7. Restore calibration ONLY from a 4 KiB dump (works on stock & custom FW)
+python3 restore_ext_flash.py --port COM5 restore k10_cal.bin --restore-calibration --apply
+
+# 8. Force-rewrite a custom range using stock 0x02C5
+python3 restore_ext_flash.py --port COM5 restore backup.bin --range 0x000000:0x020000 --proto k10 --force-write --apply
+
+# 9. Erase overlay apps area (custom FW only)
+python3 restore_ext_flash.py --port COM5 erase --region apps --apply
+
+# 10. Reboot radio
+python3 restore_ext_flash.py --port COM5 reboot
 ```
-
-The `--range START:END` argument uses an exclusive end address, must be aligned to `0x1000` (4 KiB), and can be repeated. Even if a range covers `0x020000` or `0x1FF000`, those two sectors are automatically skipped.
-
-## Typical Serial Port Names
-
-- **Windows**: `COM3`, `COM4`, `COM5`, ... (check Device Manager)
-- **macOS**: `/dev/cu.usbmodem*`
-- **Linux**: `/dev/ttyACM0` (or `/dev/ttyUSB0`)
-
-## Troubleshooting
-
-- **`firmware did not respond to 0x073E`**: The radio is either running stock/older firmware without raw external-flash RW support, or is in DFU mode instead of normal boot. The script intentionally refuses to fall back to `0x02C5`.
-- **`Timed out waiting for reply 0x0515`**: Verify the serial port, unplug/replug USB-C, and close any browser tab or terminal holding the port open.
-- **Permission denied on Linux**: Run with the appropriate dialout group (`sudo usermod -aG dialout $USER`, then re-login).
-- **Backup size mismatch**: Full UV-K10 Pro backups are 4 MiB (`4,194,304` bytes); pre-1.2.0 backups are 2 MiB (`2,097,152` bytes).
