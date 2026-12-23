@@ -151,6 +151,22 @@
     .callout.info {
       border-color: rgba(59,130,246,0.35); background: var(--accent-soft); color: #bfdbfe;
     }
+    .callout.danger {
+      border-color: rgba(239,68,68,0.5); background: var(--err-soft); color: #fecaca;
+    }
+    .callout.danger strong { color: #fff; }
+    .restore-opts { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--text); }
+    .restore-check {
+      display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--bg); cursor: pointer;
+    }
+    .restore-check input { margin-top: 3px; flex-shrink: 0; }
+    .restore-check.danger { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.08); color: #fecaca; }
+    .restore-check.confirm { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); color: #fde68a; }
+    .restore-select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font-size: 12.5px;
+    }
     .rescue-steps {
       margin: 0; padding-left: 20px;
       display: flex; flex-direction: column; gap: 6px;
@@ -330,7 +346,7 @@
       <button class="tab" data-tab="multiboot" data-i18n="tab_mb">5 槽位多启动</button>
       <button class="tab" data-tab="apps" data-i18n="tab_apps">小程序 (64槽)</button>
       <button class="tab" data-tab="sstv" data-i18n="tab_sstv">SSTV 图片</button>
-      <button class="tab" data-tab="cal" data-i18n="tab_cal">校准备份</button>
+      <button class="tab" data-tab="cal" data-i18n="tab_cal">备份与恢复</button>
     </nav>
 
     <div class="header-right">
@@ -579,9 +595,13 @@
       </div>
     </section>
 
-    <!-- TAB 5: CALIBRATION BACKUP -->
+    <!-- TAB 5: CALIBRATION & FULL FLASH BACKUP / RESTORE -->
     <section id="panel-cal" class="panel">
       <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="cal_title">出厂校准备份与恢复 (0x020000 · 4 KiB)</div>
+          <button id="btnCalAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
+        </div>
         <p class="hint" data-i18n="cal_hint">
           <strong>正常开机模式（原厂固件与自定义固件均支持）：</strong>只读备份外置 Flash <code>0x020000–0x020FFF</code> 完整 4 KiB 出厂校准扇区（静噪、7 频段功率、电池、晶振校准）。建议首次刷机前务必备份保存。
         </p>
@@ -597,14 +617,88 @@
           <div class="info-row"><span class="info-key" data-i18n="lbl_batcal">电池校准 (0x020118)</span><span id="calBat">—</span></div>
           <div class="info-row"><span class="info-key">SHA-256</span><span id="calHash">—</span></div>
         </div>
+
+        <details class="subtle" id="calRestoreDetails">
+          <summary data-i18n="cal_restore_summary">恢复校准数据（危险操作）</summary>
+          <div class="subtle-body">
+            <div class="callout danger" data-i18n="cal_restore_warn"></div>
+            <div class="actions">
+              <input id="calRestoreInput" type="file" accept=".bin,application/octet-stream" />
+              <button id="btnCalPickRestore" class="btn btn-secondary" type="button" data-i18n="btn_cal_pick_restore">选择校准文件 (.bin)</button>
+            </div>
+            <div id="calRestoreInfo" class="info-bar">
+              <div class="info-row"><span class="info-key" data-i18n="lbl_file">文件</span><span id="calResFile">—</span></div>
+              <div class="info-row"><span class="info-key" data-i18n="lbl_cal_src">数据来源</span><span id="calResSrc">—</span></div>
+              <div class="info-row"><span class="info-key" data-i18n="lbl_batcal">电池校准 (0x020118)</span><span id="calResBat">—</span></div>
+              <div class="info-row"><span class="info-key">CRC-32 / SHA-256</span><span id="calResHash">—</span></div>
+            </div>
+            <div class="restore-opts">
+              <label class="restore-check confirm">
+                <input id="chkCalConfirm" type="checkbox" />
+                <span data-i18n="cal_confirm_warn"></span>
+              </label>
+            </div>
+            <div class="actions">
+              <button id="btnCalRestore" class="btn btn-danger" type="button" disabled data-i18n="btn_cal_restore">写入校准到电台 (0x020000)</button>
+            </div>
+          </div>
+        </details>
       </div>
+
       <div class="card">
-        <div class="card-head"><div class="card-title" data-i18n="full_title">整片备份 (4 MB)</div><span id="fullBadge" class="badge">—</span></div>
+        <div class="card-head">
+          <div class="card-title" data-i18n="full_title">整片备份与恢复 (4 MB)</div>
+          <div class="actions">
+            <span id="fullBadge" class="badge">—</span>
+            <button id="btnFullAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
+          </div>
+        </div>
         <p class="hint" data-i18n="full_hint">正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。固件 1.2.0 起才能读 2 MB 以上；更早的固件读到 <code>0x1FF000</code> 为止，备份会停在那里并照样保存已读部分。</p>
         <div class="actions">
           <button id="btnFullRead" class="btn btn-primary" type="button" data-i18n="btn_full_read">整片备份</button>
           <button id="btnFullSave" class="btn btn-secondary" type="button" disabled data-i18n="btn_full_save">下载 (.bin)</button>
         </div>
+
+        <details class="subtle" id="fullRestoreDetails">
+          <summary data-i18n="full_restore_summary">整片 / 分区恢复（高危高级操作）</summary>
+          <div class="subtle-body">
+            <div class="callout danger" data-i18n="full_restore_warn"></div>
+            <div class="actions">
+              <input id="fullRestoreInput" type="file" accept=".bin,application/octet-stream" />
+              <button id="btnFullPickRestore" class="btn btn-secondary" type="button" data-i18n="btn_full_pick_restore">选择整片备份 (.bin)</button>
+              <select id="selFullRegion" class="restore-select">
+                <option value="all" data-i18n="reg_all">整片（按文件大小，跳过敏感区）</option>
+                <option value="stock" data-i18n="reg_stock">仅原厂配置与资源（含 SSB 补丁）</option>
+                <option value="multiboot" data-i18n="reg_mb">多启动固件槽位 (0x030000 / 0x102000–0x181FFF)</option>
+                <option value="apps" data-i18n="reg_apps">小程序区 (0x200000–0x27FFFF)</option>
+                <option value="sstv" data-i18n="reg_sstv">SSTV 图片区 (0x300000–0x31FFFF)</option>
+              </select>
+            </div>
+            <div id="fullRestoreInfo" class="info-bar">
+              <div class="info-row"><span class="info-key" data-i18n="lbl_file">文件</span><span id="fullResFile">—</span></div>
+              <div class="info-row"><span class="info-key" data-i18n="lbl_fmt">大小 / 范围</span><span id="fullResSize">—</span></div>
+              <div class="info-row"><span class="info-key">SHA-256</span><span id="fullResHash">—</span></div>
+            </div>
+            <div class="restore-opts">
+              <label class="restore-check danger">
+                <input id="chkFullIncludeCal" type="checkbox" />
+                <span data-i18n="full_opt_cal_warn"></span>
+              </label>
+              <label class="restore-check danger">
+                <input id="chkFullIncludeDevInfo" type="checkbox" />
+                <span data-i18n="full_opt_devinfo_warn"></span>
+              </label>
+              <label class="restore-check confirm">
+                <input id="chkFullConfirm" type="checkbox" />
+                <span data-i18n="full_confirm_warn"></span>
+              </label>
+            </div>
+            <div class="actions">
+              <button id="btnFullDiff" class="btn btn-secondary" type="button" disabled data-i18n="btn_full_diff">扫描差异（只读）</button>
+              <button id="btnFullRestore" class="btn btn-danger" type="button" disabled data-i18n="btn_full_restore">开始恢复写入</button>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -689,6 +783,14 @@
       const ID_K10_READ  = 0x02C3, ID_K10_RREP = 0x02C4;
       const ID_K10_WRITE = 0x02C5, ID_K10_WREP = 0x02C6;
 
+      const ID_EXT_READ  = 0x0738, ID_EXT_RREP = 0x0739;
+      const ID_EXT_ERASE = 0x073A, ID_EXT_EREP = 0x073B;
+      const ID_EXT_WRITE = 0x073C, ID_EXT_WREP = 0x073D;
+      const ID_EXT_CRC   = 0x073E, ID_EXT_CREP = 0x073F;
+      const DEVINFO_BASE = 0x1FF000;
+      const DEVINFO_SIZE = 0x1000;
+      const SECTOR_SIZE  = 0x1000;
+
       const SAT_PIC_BASE    = 0x300000;
       const SAT_PIC_MAGIC   = 0x43495053;
       const SAT_PIC_W       = 320;
@@ -751,7 +853,7 @@
 
       const I18N = {
         zh: {
-          tab_flash: '烧录固件', tab_mb: '5 槽位多启动', tab_apps: '小程序 (64槽)', tab_sstv: 'SSTV 图片', tab_cal: '校准备份',
+          tab_flash: '烧录固件', tab_mb: '5 槽位多启动', tab_apps: '小程序 (64槽)', tab_sstv: 'SSTV 图片', tab_cal: '备份与恢复',
           st_idle: '未连接', st_busy: '通信中…', st_done: '完成', st_err: '出错',
           flash_hint: '<strong>阶段 1 · DFU 刷写主固件：</strong>连接 USB-C，关机状态下<strong>按住 PTT 开机</strong>直到屏幕出现进度条。支持 <code>f4hwn.k10.bin</code>（纯镜像或含片外资源的 <code>FWAT</code> 复合包）及官方 <code>_publish.bin</code>。',
           drop_main: '点击选择或拖拽 K10 固件 (.bin)',
@@ -781,10 +883,30 @@
           sstv_fit_cover: '居中裁切填满 4:3', sstv_fit_contain: '完整缩放（留黑边）',
           lbl_sstv_src: '原图尺寸', lbl_sstv_out: '编码输出',
           btn_sstv_upload: '上传到电台 (0x300000)', btn_sstv_clear: '清除电台图片',
-          cal_hint: '<strong>正常开机模式（原厂固件与自定义固件均支持）：</strong>只读备份外置 Flash <code>0x020000–0x020FFF</code> 完整 4 KiB 出厂校准扇区（静噪、7 频段功率、电池、晶振校准）。建议首次刷机前务必备份保存。',
+          cal_title: '出厂校准备份与恢复 (0x020000 · 4 KiB)',
+          cal_hint: '<strong>正常开机模式（原厂固件与自定义固件均支持）：</strong>只读备份外置 Flash <code>0x020000–0x020FFF</code> 完整 4 KiB 出厂校准扇区（静噪、7 频段功率、电池、晶振校准）。<strong>任何刷机或恢复操作前，请务必先备份保存！</strong>',
           btn_cal_read: '读取校准数据', btn_cal_save: '下载备份 (.bin)',
-          full_title: '整片备份 (4 MB)', btn_full_read: '整片备份', btn_full_save: '下载 (.bin)',
-          full_hint: '正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。固件 1.2.0 起才能读 2 MB 以上；更早的固件读到 <code>0x1FF000</code> 为止，备份会停在那里并照样保存已读部分。',
+          cal_restore_summary: '恢复校准数据（危险操作）',
+          cal_restore_warn: '<strong>⚠ 危险操作 · 请务必先备份！</strong><code>0x020000–0x020FFF</code> 存放本机独一无二的出厂射频校准（功率、静噪、晶振、电池）。<strong>写入前请先点击上方「读取校准数据」并下载保存本机备份！</strong>切勿刷入其他电台的校准文件，否则会导致功率异常、静噪失灵或频偏。写入前工具也会自动下载一份当前机内校准兜底。',
+          btn_cal_pick_restore: '选择校准文件 (4 KB / 整片备份)',
+          lbl_cal_src: '数据来源',
+          cal_confirm_warn: '我已明白正在覆盖本机出厂校准（<code>0x020000–0x020FFF</code>），<strong>确认已经做好本机备份</strong>，且所选文件来自本机。',
+          btn_cal_restore: '写入校准到电台 (0x020000)',
+          full_title: '整片备份与恢复 (4 MB)', btn_full_read: '整片备份', btn_full_save: '下载 (.bin)',
+          full_hint: '正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。固件 1.2.0 起才能读 2 MB 以上；更早的固件读到 <code>0x1FF000</code> 为止，备份会停在那里并照样保存已读部分。<strong>高危恢复前请务必先完成备份！</strong>',
+          full_restore_summary: '整片 / 分区恢复（高危高级操作）',
+          full_restore_warn: '<strong>⚠ 极高危操作 · 务必先备份！</strong>整片/分区恢复会直接擦写外置 Flash，覆盖频道、设置、多启动槽位、小程序与 SSB 补丁。<strong>操作前请务必先完成「校准备份」和「整片备份」并妥善保存！</strong>切勿刷入其他电台的整片备份；写入过程中严禁断电、拔线或关闭网页。工具采用 4 KiB 扇区差分恢复（仅擦写有差异的扇区），自定义固件走 <code>0x073x</code> 硬件校验，原厂固件仅支持 <code>&lt; 0x1FF000</code>。',
+          btn_full_pick_restore: '选择整片备份 (.bin)',
+          reg_all: '整片（按文件大小，默认跳过敏感区）',
+          reg_stock: '仅原厂配置与资源（含 SSB 补丁）',
+          reg_mb: '多启动固件槽位 (0x030000 / 0x102000–0x181FFF)',
+          reg_apps: '小程序区 (0x200000–0x27FFFF)',
+          reg_sstv: 'SSTV 图片区 (0x300000–0x31FFFF)',
+          full_opt_cal_warn: '<strong>⚠ 同时恢复出厂校准 (<code>0x020000–0x020FFF</code>)：</strong>高危！仅限本机备份，刷入他机校准会破坏收发功率、静噪与电池读数。',
+          full_opt_devinfo_warn: '<strong>⚠ 同时恢复出厂设备信息 (<code>0x1FF000–0x1FFFFF</code>)：</strong>高危！包含本机序列号/型号等出厂信息，仅限本机备份，且需运行自定义固件（<code>0x073x</code>）才允许写入。',
+          full_confirm_warn: '我完全明白整片恢复的风险，<strong>确认已完成本机校准备份与整片备份</strong>，且确认文件来自本机、所选区域无误。',
+          btn_full_diff: '扫描差异（只读）',
+          btn_full_restore: '开始恢复写入',
           prog_ready: '就绪', sec_console: '▾ 控制台日志', btn_copy: '复制', btn_clear: '清空',
           no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。',
           online_fw_title: '最新发布的固件',
@@ -814,7 +936,7 @@
           plus_app_guide: '使用说明'
         },
         en: {
-          tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (64 Slots)', tab_sstv: 'SSTV Picture', tab_cal: 'Calibration',
+          tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (64 Slots)', tab_sstv: 'SSTV Picture', tab_cal: 'Backup & Restore',
           st_idle: 'Idle', st_busy: 'Working…', st_done: 'Done', st_err: 'Error',
           flash_hint: '<strong>Stage 1 · DFU Flash:</strong> Connect USB-C and <strong>hold PTT while powering on</strong> until the progress bar appears. Supports <code>f4hwn.k10.bin</code> (raw or <code>FWAT</code> release package with external assets) & stock <code>_publish.bin</code>.',
           drop_main: 'Click or drag K10 firmware (.bin)',
@@ -844,10 +966,30 @@
           sstv_fit_cover: 'Crop to fill 4:3', sstv_fit_contain: 'Fit inside (letterbox)',
           lbl_sstv_src: 'Source size', lbl_sstv_out: 'Encoded output',
           btn_sstv_upload: 'Upload to Radio (0x300000)', btn_sstv_clear: 'Clear Radio Picture',
-          cal_hint: '<strong>Normal Mode (Stock & Custom FW):</strong> Read-only backup of the 4 KiB factory calibration sector at <code>0x020000–0x020FFF</code>. Always back up before first flash.',
+          cal_title: 'Factory Calibration Backup & Restore (0x020000 · 4 KiB)',
+          cal_hint: '<strong>Normal Mode (Stock & Custom FW):</strong> Read-only backup of the 4 KiB factory calibration sector at <code>0x020000–0x020FFF</code>. <strong>Always back up and save before flashing or restoring!</strong>',
           btn_cal_read: 'Read Calibration', btn_cal_save: 'Download (.bin)',
-          full_title: 'Full backup (4 MB)', btn_full_read: 'Full backup', btn_full_save: 'Download (.bin)',
-          full_hint: 'Normal mode: read-only backup of the whole external flash <code>0x000000–0x3FFFFF</code> (4 MB), about 30 minutes. Reading above 2 MB needs firmware 1.2.0 or later; earlier firmware stops at <code>0x1FF000</code> and the part read so far is still saved.',
+          cal_restore_summary: 'Restore Calibration (Danger)',
+          cal_restore_warn: '<strong>⚠ DANGER · BACK UP FIRST!</strong> <code>0x020000–0x020FFF</code> holds this radio’s unique factory RF calibration (TX power, squelch, crystal, battery). <strong>Click "Read Calibration" and save a backup before writing!</strong> Never flash calibration from another radio. A safety copy of current radio calibration is also auto-downloaded right before writing.',
+          btn_cal_pick_restore: 'Choose Calibration / Full Backup (.bin)',
+          lbl_cal_src: 'Source',
+          cal_confirm_warn: 'I understand this overwrites factory calibration (<code>0x020000–0x020FFF</code>), <strong>confirm I already have a backup</strong>, and verified this file is from this radio.',
+          btn_cal_restore: 'Write Calibration to Radio (0x020000)',
+          full_title: 'Full Flash Backup & Restore (4 MB)', btn_full_read: 'Full backup', btn_full_save: 'Download (.bin)',
+          full_hint: 'Normal mode: read-only backup of the whole external flash <code>0x000000–0x3FFFFF</code> (4 MB), about 30 minutes. Reading above 2 MB needs firmware 1.2.0 or later; earlier firmware stops at <code>0x1FF000</code> and the part read so far is still saved. <strong>Always back up before restoring!</strong>',
+          full_restore_summary: 'Full / Region Restore (High-Risk Advanced)',
+          full_restore_warn: '<strong>⚠ HIGH RISK · BACK UP FIRST!</strong> Restoring external flash overwrites channels, settings, multiboot slots, apps, and the SSB patch. <strong>Complete both Calibration Backup and Full Backup before proceeding!</strong> Never flash another radio’s dump, and never unplug USB, power off, or close this tab while writing. Uses 4 KiB differential restore via custom FW <code>0x073x</code> (stock FW is limited to <code>&lt; 0x1FF000</code>).',
+          btn_full_pick_restore: 'Choose Full Backup (.bin)',
+          reg_all: 'Whole image (skips sensitive sectors by default)',
+          reg_stock: 'Stock config & assets only (incl. SSB patch)',
+          reg_mb: 'Multiboot slots (0x030000 / 0x102000–0x181FFF)',
+          reg_apps: 'Overlay Apps (0x200000–0x27FFFF)',
+          reg_sstv: 'SSTV Picture (0x300000–0x31FFFF)',
+          full_opt_cal_warn: '<strong>⚠ Also restore factory calibration (<code>0x020000–0x020FFF</code>):</strong> Danger! Only for a backup from this exact radio; another radio’s calibration will break RF/battery accuracy.',
+          full_opt_devinfo_warn: '<strong>⚠ Also restore factory device info (<code>0x1FF000–0x1FFFFF</code>):</strong> Danger! Contains factory serial/model data; only for this radio’s backup, and requires custom firmware (<code>0x073x</code>).',
+          full_confirm_warn: 'I understand the risks of full-chip restore, <strong>confirm I have backed up this radio’s calibration and full flash</strong>, and verified the image and selected regions.',
+          btn_full_diff: 'Scan Diff (Read-only)',
+          btn_full_restore: 'Start Restore Write',
           prog_ready: 'Ready', sec_console: '▾ Console Log', btn_copy: 'Copy', btn_clear: 'Clear',
           no_serial: 'Web Serial API is not supported here. Please use desktop Chrome, Edge, or Opera.',
           online_fw_title: 'Latest released firmware',
@@ -888,7 +1030,7 @@
         document.querySelectorAll('[data-i18n]').forEach(el => {
           const k = el.getAttribute('data-i18n');
           if (!d[k]) return;
-          if (k.endsWith('_hint') || k.startsWith('rescue_')) el.innerHTML = d[k];
+          if (k.endsWith('_hint') || k.endsWith('_warn') || k.startsWith('rescue_')) el.innerHTML = d[k];
           else el.textContent = d[k];
         });
         document.querySelectorAll('[data-zh]').forEach(el => { el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-zh'); });
@@ -1203,6 +1345,10 @@
       let sstvSourceImg = null;
       let sstvEncoded = null;
       let calBytes = null;
+      let calRestoreBytes = null;
+      let calRestoreMeta = null;
+      let fullRestoreBytes = null;
+      let fullRestoreMeta = null;
       let busy = false;
       const MANIFEST_URL = new URLSearchParams(location.search).get('manifest') ||
         'https://f0c.github.io/uv-k10-pro-firmware-custom/manifest.json';
@@ -1344,8 +1490,15 @@
         els.btnSstvClear.disabled = !ok || busy;
         els.btnCalRead.disabled = !ok || busy;
         els.btnCalSave.disabled = busy || !calBytes;
+        $('btnCalAbort').disabled = !busy;
+        $('btnCalPickRestore').disabled = busy;
+        $('btnCalRestore').disabled = !ok || busy || !calRestoreBytes || !$('chkCalConfirm').checked;
         $('btnFullRead').disabled = !ok || busy;
         $('btnFullSave').disabled = busy || !fullBytes;
+        $('btnFullAbort').disabled = !busy;
+        $('btnFullPickRestore').disabled = busy;
+        $('btnFullDiff').disabled = !ok || busy || !fullRestoreBytes;
+        $('btnFullRestore').disabled = !ok || busy || !fullRestoreBytes || !$('chkFullConfirm').checked;
       }
 
       async function closeSerial() {
@@ -2535,6 +2688,445 @@
         log(L(`已保存校准备份文件：${a.download}`, `Calibration backup saved: ${a.download}`), 'ok');
       }
 
+      function isAllByte(arr, val) {
+        for (let i = 0; i < arr.length; i++) if (arr[i] !== val) return false;
+        return true;
+      }
+
+      function formatBatCal(cal4k) {
+        const vals = [];
+        for (let i = 0; i < 6; i++) vals.push(u16LE(cal4k, 0x118 + i * 2));
+        return vals.join(', ');
+      }
+
+      function triggerAutoDownload(bytes, filename) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      async function extCrc32(io, ts, addr, len) {
+        const p = new Uint8Array(16);
+        const dv = new DataView(p.buffer);
+        dv.setUint16(0, ID_EXT_CRC, true); dv.setUint16(2, 12, true);
+        dv.setUint32(4, addr, true); dv.setUint32(8, len, true); dv.setUint32(12, ts, true);
+        const r = await sendAndWait(io, p, 'k5', ID_EXT_CREP, 3000);
+        if (r.length < 13) throw new Error('0x073F reply too short');
+        const st = r[12];
+        if (st !== 0) throw new Error(L(`CRC32 失败 @ 0x${addr.toString(16).toUpperCase()}: `, `CRC32 failed @ 0x${addr.toString(16).toUpperCase()}: `) + (MB_ERR[st] || st));
+        return u32LE(r, 8);
+      }
+
+      async function extEraseSector(io, ts, addr) {
+        const p = new Uint8Array(12);
+        const dv = new DataView(p.buffer);
+        dv.setUint16(0, ID_EXT_ERASE, true); dv.setUint16(2, 8, true);
+        dv.setUint32(4, addr, true); dv.setUint32(8, ts, true);
+        const r = await sendAndWait(io, p, 'k5', ID_EXT_EREP, 5000);
+        if (r.length < 5 || r[4] !== 0) throw new Error(L(`擦除 0x${addr.toString(16).toUpperCase()} 失败: `, `Erase 0x${addr.toString(16).toUpperCase()} failed: `) + (MB_ERR[r[4]] || r[4]));
+      }
+
+      async function extWriteChunk(io, ts, addr, chunk) {
+        const p = new Uint8Array(14 + chunk.length);
+        const dv = new DataView(p.buffer);
+        dv.setUint16(0, ID_EXT_WRITE, true); dv.setUint16(2, 10 + chunk.length, true);
+        dv.setUint32(4, addr, true); dv.setUint16(8, chunk.length, true); dv.setUint32(10, ts, true);
+        p.set(chunk, 14);
+        const r = await sendAndWait(io, p, 'k5', ID_EXT_WREP, 4000);
+        if (r.length < 7 || r[6] !== 0) throw new Error(L(`写入 0x${addr.toString(16).toUpperCase()} 失败: `, `Write 0x${addr.toString(16).toUpperCase()} failed: `) + (MB_ERR[r[6]] || r[6]));
+      }
+
+      async function k10ReadRange(io, sessionId, baseAddr, total) {
+        const out = new Uint8Array(total);
+        for (let off = 0; off < total; off += CHUNK_SIZE) {
+          if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+          const n = Math.min(CHUNK_SIZE, total - off);
+          const blk = await k10ReadBlock(io, sessionId, baseAddr + off, n);
+          out.set(blk, off);
+        }
+        return out;
+      }
+
+      async function k10WriteRange(io, sessionId, baseAddr, data, onStep) {
+        for (let off = 0; off < data.length; off += CHUNK_SIZE) {
+          if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+          const chunk = data.subarray(off, Math.min(off + CHUNK_SIZE, data.length));
+          await k10WriteBlock(io, sessionId, baseAddr + off, chunk);
+          if (onStep) onStep(off + chunk.length, data.length);
+        }
+      }
+
+      async function restoreCalibrationSector(io, sessionId, targetCal, progBase, progSpan) {
+        setProgress(progBase, L('读取电台当前校准区 (0x020000)…', 'Reading current radio calibration (0x020000)…'));
+        const cur = await k10ReadRange(io, sessionId, CAL_BASE, CAL_SIZE);
+        const curCrc = crc32_ieee(cur);
+        const tgtCrc = crc32_ieee(targetCal);
+        if (curCrc === tgtCrc) {
+          log(L(`电台当前校准与待写入文件完全一致 (CRC-32=${hex32(tgtCrc)})，已跳过写入。`, `Radio calibration already matches file (CRC-32=${hex32(tgtCrc)}); skipped.`), 'ok');
+          return { skipped: true, crc: tgtCrc };
+        }
+        const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+        const bakName = `k10_cal_auto_backup_${stamp}.bin`;
+        triggerAutoDownload(cur, bakName);
+        log(L(`写入前已自动下载当前机内校准兜底备份：${bakName} (CRC-32=${hex32(curCrc)})`, `Auto-saved current radio calibration before writing: ${bakName} (CRC-32=${hex32(curCrc)})`), 'warn');
+
+        await k10WriteRange(io, sessionId, CAL_BASE, targetCal, (done, total) => {
+          setProgress(progBase + (done / total) * (progSpan * 0.7), L(`写入校准区 ${done} / ${total} B`, `Writing calibration ${done} / ${total} B`));
+        });
+
+        setProgress(progBase + progSpan * 0.8, L('回读校验校准区 CRC-32…', 'Verifying calibration CRC-32…'));
+        const verify = await k10ReadRange(io, sessionId, CAL_BASE, CAL_SIZE);
+        const verCrc = crc32_ieee(verify);
+        if (verCrc !== tgtCrc) {
+          throw new Error(L(`校准回读校验失败 (期望 ${hex32(tgtCrc)}, 实际 ${hex32(verCrc)})`, `Calibration read-back mismatch (expected ${hex32(tgtCrc)}, got ${hex32(verCrc)})`));
+        }
+        log(L(`校准区 (0x020000–0x020FFF) 恢复并回读校验通过 (CRC-32=${hex32(verCrc)})！`, `Calibration (0x020000–0x020FFF) restored and verified (CRC-32=${hex32(verCrc)}).`), 'ok');
+        return { skipped: false, crc: verCrc };
+      }
+
+
+      async function onCalRestoreFile(file) {
+        if (!file) return;
+        calRestoreBytes = null; calRestoreMeta = null;
+        try {
+          const buf = new Uint8Array(await file.arrayBuffer());
+          let slice = null, srcDesc = '';
+          if (buf.length === CAL_SIZE) {
+            slice = buf;
+            srcDesc = L('4 KiB 独立校准文件', '4 KiB standalone calibration file');
+          } else if (buf.length >= CAL_BASE + CAL_SIZE && buf.length <= FULL_SIZE) {
+            slice = buf.slice(CAL_BASE, CAL_BASE + CAL_SIZE);
+            srcDesc = L(`从 ${(buf.length / 1048576).toFixed(2)} MB 整片备份提取 0x020000–0x020FFF`, `Extracted 0x020000–0x020FFF from ${(buf.length / 1048576).toFixed(2)} MB full dump`);
+          } else {
+            throw new Error(L(`文件大小不合法 (${buf.length.toLocaleString()} B)，仅支持 4,096 B 校准文件或整片备份`, `Invalid file size (${buf.length.toLocaleString()} B); expected 4,096 B or full flash backup`));
+          }
+          if (isAllByte(slice, 0x00) || isAllByte(slice, 0xFF)) {
+            throw new Error(L('校准数据为全 0x00 或全 0xFF，拒绝加载！', 'Calibration data is all 0x00 or all 0xFF; rejected.'));
+          }
+          const crc = crc32_ieee(slice);
+          const hash = await sha256Hex(slice);
+          const bat = formatBatCal(slice);
+          calRestoreBytes = slice;
+          calRestoreMeta = { name: file.name, srcDesc, crc, hash, bat };
+          $('calResFile').textContent = file.name;
+          $('calResSrc').textContent = srcDesc;
+          $('calResBat').textContent = bat;
+          $('calResHash').textContent = `${hex32(crc)} · ${hash.slice(0, 16)}…`;
+          $('calRestoreInfo').classList.add('show');
+          $('chkCalConfirm').checked = false;
+          log(L(`已加载待恢复校准：${file.name} (${srcDesc}, CRC-32=${hex32(crc)}, 电池=${bat})`, `Loaded calibration to restore: ${file.name} (${srcDesc}, CRC-32=${hex32(crc)}, bat=${bat})`), 'ok');
+        } catch (e) {
+          $('calRestoreInfo').classList.remove('show');
+          log(L(`校准文件无效：${e.message}`, `Invalid calibration file: ${e.message}`), 'err');
+        }
+        updateButtons();
+      }
+
+      async function runCalRestore() {
+        if (busy || !calRestoreBytes || !$('chkCalConfirm').checked) return;
+        const warnMsg = L(
+          `⚠ 最终安全确认：即将覆盖电台出厂校准区 (0x020000–0x020FFF)！\n\n` +
+          `文件：${calRestoreMeta.name} (${calRestoreMeta.srcDesc})\n` +
+          `电池校准 (0x020118)：${calRestoreMeta.bat}\n` +
+          `CRC-32：${hex32(calRestoreMeta.crc)}\n\n` +
+          `请再次确认：\n` +
+          `1. 您已经备份并保存了本机当前的校准数据；\n` +
+          `2. 该文件确实来自这台电台（切勿刷入其他电台的校准）；\n` +
+          `3. 写入期间不要断电或拔线。\n\n确定继续写入吗？`,
+          `⚠ FINAL SAFETY CONFIRMATION: Overwrite factory calibration (0x020000–0x020FFF)?\n\n` +
+          `File: ${calRestoreMeta.name} (${calRestoreMeta.srcDesc})\n` +
+          `Battery Cal (0x020118): ${calRestoreMeta.bat}\n` +
+          `CRC-32: ${hex32(calRestoreMeta.crc)}\n\n` +
+          `Please confirm:\n` +
+          `1. You already have a saved backup of this radio's current calibration;\n` +
+          `2. This file is from THIS exact radio (never from another unit);\n` +
+          `3. Do not power off or unplug USB during write.\n\nProceed?`
+        );
+        if (!confirm(warnMsg)) return;
+
+        busy = true; abortReq = false; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
+        try {
+          const io = await openSerial(false);
+          const { sessionId, fwStr } = await k10Handshake(io);
+          log(L(`校准恢复已连接，固件：${fwStr}`, `Calibration restore connected, firmware: ${fwStr}`), 'ok');
+          const res = await restoreCalibrationSector(io, sessionId, calRestoreBytes, 10, 90);
+          setProgress(100, res.skipped ? L('校准数据一致，无需写入', 'Calibration identical; skipped') : L('校准恢复并校验完成，建议重启电台', 'Calibration restored & verified; reboot radio'), 'ok');
+          setStatus('ok', I18N[lang].st_done);
+          $('chkCalConfirm').checked = false;
+        } catch (e) {
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons();
+        }
+      }
+
+
+      async function onFullRestoreFile(file) {
+        if (!file) return;
+        fullRestoreBytes = null; fullRestoreMeta = null;
+        try {
+          const buf = new Uint8Array(await file.arrayBuffer());
+          if (buf.length < SECTOR_SIZE || buf.length > FULL_SIZE || (buf.length % SECTOR_SIZE) !== 0) {
+            throw new Error(L(`文件大小必须为 4 KiB 的整数倍且不超过 4 MB（当前 ${buf.length.toLocaleString()} B）`, `File size must be a multiple of 4 KiB and <= 4 MB (got ${buf.length.toLocaleString()} B)`));
+          }
+          const hash = await sha256Hex(buf);
+          const hasCal = buf.length >= CAL_BASE + CAL_SIZE;
+          const hasDevInfo = buf.length >= DEVINFO_BASE + DEVINFO_SIZE;
+          fullRestoreBytes = buf;
+          fullRestoreMeta = { name: file.name, size: buf.length, hash, hasCal, hasDevInfo };
+          $('fullResFile').textContent = file.name;
+          $('fullResSize').textContent = `${buf.length.toLocaleString()} B (${(buf.length / 1048576).toFixed(2)} MB) · 0x000000–0x${(buf.length - 1).toString(16).toUpperCase().padStart(6, '0')}`;
+          $('fullResHash').textContent = hash;
+          $('fullRestoreInfo').classList.add('show');
+          $('chkFullIncludeCal').disabled = !hasCal;
+          if (!hasCal) $('chkFullIncludeCal').checked = false;
+          $('chkFullIncludeDevInfo').disabled = !hasDevInfo;
+          if (!hasDevInfo) $('chkFullIncludeDevInfo').checked = false;
+          $('chkFullConfirm').checked = false;
+          log(L(`已加载整片备份：${file.name} (${buf.length.toLocaleString()} B, SHA-256=${hash.slice(0, 16)}…)`, `Loaded full backup: ${file.name} (${buf.length.toLocaleString()} B, SHA-256=${hash.slice(0, 16)}…)`), 'ok');
+        } catch (e) {
+          $('fullRestoreInfo').classList.remove('show');
+          log(L(`整片备份文件无效：${e.message}`, `Invalid full backup file: ${e.message}`), 'err');
+        }
+        updateButtons();
+      }
+
+      function buildFullRestorePlan(fileLen, region, includeCal, includeDevInfo) {
+        const ranges = {
+          all: [[0, fileLen]],
+          stock: [[0x000000, 0x020000], [0x021000, 0x030000], [0x050000, 0x0B0000]],
+          multiboot: [[0x030000, 0x050000], [0x102000, 0x182000]],
+          apps: [[0x200000, 0x280000]],
+          sstv: [[0x300000, 0x320000]]
+        }[region] || [[0, fileLen]];
+        const set = new Set();
+        for (const [s, e] of ranges) {
+          const hi = Math.min(e, fileLen);
+          for (let a = s; a < hi; a += SECTOR_SIZE) {
+            if (a === CAL_BASE && !includeCal) continue;
+            if (a === DEVINFO_BASE && !includeDevInfo) continue;
+            set.add(a);
+          }
+        }
+        if (includeCal && fileLen >= CAL_BASE + CAL_SIZE) set.add(CAL_BASE);
+        if (includeDevInfo && fileLen >= DEVINFO_BASE + DEVINFO_SIZE) set.add(DEVINFO_BASE);
+        const calSelected = set.has(CAL_BASE);
+        set.delete(CAL_BASE);
+        const sectors = Array.from(set).sort((a, b) => a - b);
+        return { sectors, calSelected, devInfoSelected: set.has(DEVINFO_BASE) };
+      }
+
+      async function runFullRestore(dryRun) {
+        if (busy || !fullRestoreBytes) return;
+        if (!dryRun && !$('chkFullConfirm').checked) return;
+        const region = $('selFullRegion').value;
+        const includeCal = $('chkFullIncludeCal').checked;
+        const includeDevInfo = $('chkFullIncludeDevInfo').checked;
+        const plan = buildFullRestorePlan(fullRestoreBytes.length, region, includeCal, includeDevInfo);
+        if (plan.sectors.length === 0 && !plan.calSelected) {
+          log(L('所选分区超出当前备份文件大小，没有可恢复的扇区。', 'Selected region is beyond the loaded backup file size; nothing to restore.'), 'warn');
+          return;
+        }
+        if (plan.calSelected) {
+          const calSlice = fullRestoreBytes.subarray(CAL_BASE, CAL_BASE + CAL_SIZE);
+          if (isAllByte(calSlice, 0x00) || isAllByte(calSlice, 0xFF)) {
+            log(L('备份文件中的校准区 (0x020000) 为全 0x00 或全 0xFF，已拒绝恢复校准！', 'Calibration sector (0x020000) in backup is all 0x00/0xFF; refused!'), 'err');
+            return;
+          }
+        }
+        if (plan.devInfoSelected) {
+          const diSlice = fullRestoreBytes.subarray(DEVINFO_BASE, DEVINFO_BASE + DEVINFO_SIZE);
+          if (isAllByte(diSlice, 0x00) || isAllByte(diSlice, 0xFF)) {
+            log(L('备份文件中的出厂设备信息区 (0x1FF000) 为全 0x00 或全 0xFF，已拒绝恢复该扇区！', 'Factory device info sector (0x1FF000) in backup is all 0x00/0xFF; refused!'), 'err');
+            return;
+          }
+        }
+
+        if (!dryRun) {
+          const regLabel = $('selFullRegion').selectedOptions[0]?.textContent || region;
+          const msg1 = L(
+            `⚠ 高危操作确认：即将对外置 Flash 执行差分恢复写入！\n\n` +
+            `镜像文件：${fullRestoreMeta.name} (${(fullRestoreBytes.length / 1048576).toFixed(2)} MB)\n` +
+            `目标区域：${regLabel}（共 ${plan.sectors.length + (plan.calSelected ? 1 : 0)} 个 4 KiB 扇区）\n` +
+            `包含出厂校准 (0x020000)：${plan.calSelected ? '是（⚠危险）' : '否（跳过）'}\n` +
+            `包含出厂设备信息 (0x1FF000)：${plan.devInfoSelected ? '是（⚠危险）' : '否（跳过）'}\n\n` +
+            `请再三确认：\n` +
+            `1. 您已经完成本机「校准备份」与「整片备份」并妥善保存；\n` +
+            `2. 写入期间绝不断电、不拔线、不关闭此网页。\n\n确定继续扫描差异并写入吗？`,
+            `⚠ HIGH-RISK CONFIRMATION: Differential restore to external flash!\n\n` +
+            `Image: ${fullRestoreMeta.name} (${(fullRestoreBytes.length / 1048576).toFixed(2)} MB)\n` +
+            `Region: ${regLabel} (${plan.sectors.length + (plan.calSelected ? 1 : 0)} × 4 KiB sectors)\n` +
+            `Include Factory Calibration (0x020000): ${plan.calSelected ? 'YES (⚠ DANGER)' : 'No (skipped)'}\n` +
+            `Include Factory Device Info (0x1FF000): ${plan.devInfoSelected ? 'YES (⚠ DANGER)' : 'No (skipped)'}\n\n` +
+            `Confirm you already have saved Calibration & Full Backups, and will NOT unplug USB or power off.\n\nProceed?`
+          );
+          if (!confirm(msg1)) return;
+
+          if (plan.calSelected || plan.devInfoSelected) {
+            const parts = [];
+            if (plan.calSelected) parts.push(L('• 0x020000–0x020FFF（出厂射频校准）', '• 0x020000–0x020FFF (Factory RF Calibration)'));
+            if (plan.devInfoSelected) parts.push(L('• 0x1FF000–0x1FFFFF（出厂设备信息/序列号）', '• 0x1FF000–0x1FFFFF (Factory Device Info / Serial)'));
+            const msg2 = L(
+              `⚠ 敏感扇区二次确认！\n\n您勾选了恢复以下本机专属敏感区域：\n${parts.join('\n')}\n\n` +
+              `如果刷入其他对讲机的备份，可能导致收发异常、设备信息错乱且难以修复！\n` +
+              `请确认：该备份文件 100% 来自当前这台对讲机，且您已有完好备份。继续？`,
+              `⚠ SECOND CONFIRMATION FOR SENSITIVE SECTORS!\n\nYou opted in to overwrite:\n${parts.join('\n')}\n\n` +
+              `Flashing another radio's data here can break RF performance or corrupt device identity.\n` +
+              `Confirm this backup is 100% from THIS radio and you already have a safe backup. Continue?`
+            );
+            if (!confirm(msg2)) return;
+          }
+        }
+
+        busy = true; abortReq = false; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
+        try {
+          let io = await openSerial(true);
+          let hasExtRw = false, k5Ts = 0;
+          try {
+            const hs = await k5Handshake(io);
+            k5Ts = hs.ts;
+            await extCrc32(io, k5Ts, 0, SECTOR_SIZE);
+            hasExtRw = true;
+            log(L('检测到自定义固件支持 0x073x 硬件 CRC-32 差分恢复。', 'Detected custom firmware with 0x073x hardware CRC-32 differential restore.'), 'ok');
+          } catch (_) {
+            log(L('电台不支持 0x073x（可能是原厂或旧版固件），将切换至原厂 0x02C3/0x02C5 协议。', 'Radio does not support 0x073x (stock or older FW); falling back to stock 0x02C3/0x02C5.'), 'warn');
+          }
+
+          const t0 = performance.now();
+          let writtenSectors = 0, skippedSectors = 0;
+
+          if (hasExtRw) {
+            const dirty = [];
+            const total = plan.sectors.length;
+            for (let i = 0; i < total; i++) {
+              if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+              const addr = plan.sectors[i];
+              const wantCrc = crc32_ieee(fullRestoreBytes.subarray(addr, addr + SECTOR_SIZE));
+              const gotCrc = await extCrc32(io, k5Ts, addr, SECTOR_SIZE);
+              if (gotCrc !== wantCrc) dirty.push({ addr, wantCrc });
+              else skippedSectors++;
+              if ((i & 7) === 0 || i + 1 === total) {
+                setProgress(((i + 1) / Math.max(1, total)) * (dryRun ? 95 : 30),
+                  L(`扫描差异 ${i + 1} / ${total} 扇区（差异 ${dirty.length}）`, `Scanning diff ${i + 1} / ${total} sectors (${dirty.length} differ)`));
+              }
+            }
+
+            if (dryRun) {
+              const devDiff = dirty.some(x => x.addr === DEVINFO_BASE);
+              log(L(
+                `差异扫描完成：共扫描 ${total} 个扇区，一致 ${skippedSectors} 个，有差异 ${dirty.length} 个` +
+                (plan.devInfoSelected ? (devDiff ? '（含 0x1FF000 出厂设备信息有差异）' : '（0x1FF000 出厂设备信息一致）') : '') +
+                (plan.calSelected ? '；0x020000 校准区将在写入时单独比对。' : '。'),
+                `Diff scan done: ${total} sectors checked, ${skippedSectors} identical, ${dirty.length} differ` +
+                (plan.devInfoSelected ? (devDiff ? ' (0x1FF000 device info differs)' : ' (0x1FF000 device info identical)') : '') +
+                (plan.calSelected ? '; 0x020000 calibration is checked separately on write.' : '.')
+              ), 'ok');
+              setProgress(100, L(`扫描完成：${dirty.length} / ${total} 个扇区有差异`, `Scan done: ${dirty.length} / ${total} sectors differ`), 'ok');
+              setStatus('ok', I18N[lang].st_done);
+              return;
+            }
+
+            if (dirty.length > 0) {
+              log(L(`开始差分写入 ${dirty.length} 个有差异的 4 KiB 扇区（已跳过 ${skippedSectors} 个一致扇区）…`, `Writing ${dirty.length} differing 4 KiB sectors (${skippedSectors} identical skipped)…`), 'info');
+              for (let i = 0; i < dirty.length; i++) {
+                if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+                const { addr, wantCrc } = dirty[i];
+                const secData = fullRestoreBytes.subarray(addr, addr + SECTOR_SIZE);
+                setProgress(30 + (i / dirty.length) * (plan.calSelected ? 55 : 68),
+                  L(`恢复扇区 ${i + 1} / ${dirty.length} (0x${addr.toString(16).toUpperCase().padStart(6, '0')})`, `Restoring sector ${i + 1} / ${dirty.length} (0x${addr.toString(16).toUpperCase().padStart(6, '0')})`));
+                await extEraseSector(io, k5Ts, addr);
+                for (let off = 0; off < SECTOR_SIZE; off += CHUNK_SIZE) {
+                  const chunk = secData.subarray(off, off + CHUNK_SIZE);
+                  if (isAllByte(chunk, 0xFF)) continue;
+                  await extWriteChunk(io, k5Ts, addr + off, chunk);
+                }
+                const verCrc = await extCrc32(io, k5Ts, addr, SECTOR_SIZE);
+                if (verCrc !== wantCrc) {
+                  throw new Error(L(`扇区 0x${addr.toString(16).toUpperCase()} 写后校验失败`, `Post-write CRC mismatch at 0x${addr.toString(16).toUpperCase()}`));
+                }
+                writtenSectors++;
+              }
+            } else {
+              log(L(`所选 ${total} 个常规扇区全部一致，无需擦写。`, `All ${total} sectors already match; nothing to write.`), 'ok');
+            }
+
+            if (plan.calSelected) {
+              await closeSerial();
+              io = await openSerial(false);
+              const { sessionId } = await k10Handshake(io);
+              const rCal = await restoreCalibrationSector(io, sessionId, fullRestoreBytes.subarray(CAL_BASE, CAL_BASE + CAL_SIZE), 86, 14);
+              if (!rCal.skipped) writtenSectors++; else skippedSectors++;
+            }
+          } else {
+            if (plan.devInfoSelected) {
+              throw new Error(L('原厂固件禁止通过 0x02C5 写入出厂设备信息区 (0x1FF000–0x1FFFFF)。如需恢复该区域，请先刷入自定义固件。', 'Stock firmware blocks writing factory device info (0x1FF000–0x1FFFFF) via 0x02C5. Flash custom firmware first to restore it.'));
+            }
+            const allowed = plan.sectors.filter(a => a < DEVINFO_BASE);
+            const blockedCnt = plan.sectors.length - allowed.length;
+            if (blockedCnt > 0) {
+              log(L(`原厂协议 0x02C5 仅允许写入 < 0x1FF000，已自动跳过 ${blockedCnt} 个高地址扇区（大范围恢复建议刷入自定义固件或使用 restore_ext_flash.py）。`, `Stock 0x02C5 only allows writes < 0x1FF000; skipped ${blockedCnt} higher sectors (use custom FW or restore_ext_flash.py for full 4 MB).`), 'warn');
+            }
+            await closeSerial();
+            io = await openSerial(false);
+            const { sessionId } = await k10Handshake(io);
+            const total = allowed.length;
+            let diffCnt = 0;
+            for (let i = 0; i < total; i++) {
+              if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
+              const addr = allowed[i];
+              const secData = fullRestoreBytes.subarray(addr, addr + SECTOR_SIZE);
+              const wantCrc = crc32_ieee(secData);
+              const cur = await k10ReadRange(io, sessionId, addr, SECTOR_SIZE);
+              if (crc32_ieee(cur) === wantCrc) {
+                skippedSectors++;
+              } else {
+                diffCnt++;
+                if (!dryRun) {
+                  await k10WriteRange(io, sessionId, addr, secData);
+                  const ver = await k10ReadRange(io, sessionId, addr, SECTOR_SIZE);
+                  if (crc32_ieee(ver) !== wantCrc) {
+                    throw new Error(L(`扇区 0x${addr.toString(16).toUpperCase()} 回读校验失败`, `Read-back CRC mismatch at 0x${addr.toString(16).toUpperCase()}`));
+                  }
+                  writtenSectors++;
+                }
+              }
+              setProgress(((i + 1) / Math.max(1, total)) * (plan.calSelected ? 90 : 100),
+                L(`${dryRun ? '扫描' : '恢复'} ${i + 1} / ${total} 扇区（差异 ${diffCnt}）`, `${dryRun ? 'Scanning' : 'Restoring'} ${i + 1} / ${total} sectors (${diffCnt} differ)`));
+            }
+            if (dryRun) {
+              log(L(`原厂协议差异扫描完成：检查 ${total} 个扇区，一致 ${skippedSectors} 个，有差异 ${diffCnt} 个。`, `Stock diff scan done: ${total} sectors checked, ${skippedSectors} identical, ${diffCnt} differ.`), 'ok');
+              setProgress(100, L(`扫描完成：${diffCnt} / ${total} 个扇区有差异`, `Scan done: ${diffCnt} / ${total} sectors differ`), 'ok');
+              setStatus('ok', I18N[lang].st_done);
+              return;
+            }
+            if (plan.calSelected) {
+              const rCal = await restoreCalibrationSector(io, sessionId, fullRestoreBytes.subarray(CAL_BASE, CAL_BASE + CAL_SIZE), 90, 10);
+              if (!rCal.skipped) writtenSectors++; else skippedSectors++;
+            }
+          }
+
+          const dt = ((performance.now() - t0) / 1000).toFixed(1);
+          setProgress(100, L(`恢复完成：写入 ${writtenSectors} 扇区，跳过 ${skippedSectors} 扇区 (${dt}s)，请重启电台`, `Restore done: ${writtenSectors} written, ${skippedSectors} skipped (${dt} s). Reboot radio.`), 'ok');
+          setStatus('ok', I18N[lang].st_done);
+          log(L(`外置 Flash 恢复完成并全部通过 CRC-32 校验！共写入 ${writtenSectors} 个扇区，跳过 ${skippedSectors} 个一致扇区，耗时 ${dt}s。请关机再开机生效。`, `External flash restore complete & verified! Wrote ${writtenSectors} sectors, skipped ${skippedSectors} unchanged, in ${dt} s. Power-cycle the radio.`), 'ok');
+          $('chkFullConfirm').checked = false;
+          $('chkFullIncludeCal').checked = false;
+          $('chkFullIncludeDevInfo').checked = false;
+        } catch (e) {
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons();
+        }
+      }
+
       function handleSessionError(err) {
         if (err && err.name === 'NotFoundError') {
           log(L('已取消选择串口。', 'Serial port selection cancelled.'), 'dim');
@@ -2860,6 +3452,8 @@
       els.btnMbAbort.addEventListener('click', doAbort);
       els.btnAppsAbort.addEventListener('click', doAbort);
       els.btnSstvAbort.addEventListener('click', doAbort);
+      $('btnCalAbort').addEventListener('click', doAbort);
+      $('btnFullAbort').addEventListener('click', doAbort);
       els.btnSstvCheck.addEventListener('click', runSstvCheck);
       els.btnSstvUpload.addEventListener('click', runSstvUpload);
       els.btnSstvClear.addEventListener('click', runSstvClear);
@@ -2908,6 +3502,15 @@ ${names}`))) {
       $('btnFullRead').addEventListener('click', runFullRead);
       $('btnFullSave').addEventListener('click', downloadFull);
       els.btnCalSave.addEventListener('click', downloadCalibration);
+      $('btnCalPickRestore').addEventListener('click', () => $('calRestoreInput').click());
+      $('calRestoreInput').addEventListener('change', e => e.target.files[0] && onCalRestoreFile(e.target.files[0]));
+      $('chkCalConfirm').addEventListener('change', updateButtons);
+      $('btnCalRestore').addEventListener('click', runCalRestore);
+      $('btnFullPickRestore').addEventListener('click', () => $('fullRestoreInput').click());
+      $('fullRestoreInput').addEventListener('change', e => e.target.files[0] && onFullRestoreFile(e.target.files[0]));
+      $('chkFullConfirm').addEventListener('change', updateButtons);
+      $('btnFullDiff').addEventListener('click', () => runFullRestore(true));
+      $('btnFullRestore').addEventListener('click', () => runFullRestore(false));
 
       els.toggleConsole.addEventListener('click', () => {
         const hidden = els.console.classList.toggle('collapsed');
