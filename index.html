@@ -385,6 +385,10 @@
           <button id="btnStockEn" class="btn btn-secondary" type="button" disabled data-i18n="btn_stock_en">Stock firmware, English v8.02.16</button>
           <button id="btnStockZh" class="btn btn-secondary" type="button" disabled data-i18n="btn_stock_zh">Stock firmware, Chinese v8.01.49</button>
         </div>
+        <p class="hint" data-i18n="stock_data_hint">The stock firmware keeps its letters in the external flash. If its screen shows vertical bars instead of text, another firmware has written over them. This checks them and the SSB patch, and puts them back. It works with the radio switched on normally, on stock and custom firmware.</p>
+        <div class="actions">
+          <button id="btnStockData" class="btn btn-secondary" type="button" disabled data-i18n="btn_stock_data">Check stock screen data</button>
+        </div>
       </div>
       <details class="subtle" id="advFlash">
         <summary data-i18n="adv_flash">Advanced: firmware file, probe, assets, resume</summary>
@@ -910,6 +914,7 @@
           prog_ready: '就绪', sec_console: '▾ 控制台日志', btn_copy: '复制', btn_clear: '清空',
           no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。',
           online_fw_title: '最新发布的固件',
+          stock_data_hint: '原厂固件的文字字模存在外置 Flash 里。恢复原厂后如果屏幕上是一条条竖线、没有文字，就是这部分被别的固件覆盖了。这里可以检查字模和 SSB 补丁，并写回去。电台正常开机即可，原厂和自定义固件都支持。', btn_stock_data: '检查原厂显示数据',
           stock_title: '恢复原厂固件', stock_hint: '把电台刷回厂家原版固件。步骤和上面一样：电台关机，<strong>按住 PTT 开机</strong>直到屏幕出现进度条，连上 USB-C，再选语言。不会改动校准数据。', btn_stock_en: '原厂固件 英文版 v8.02.16', btn_stock_zh: '原厂固件 中文版 v8.01.49',
           online_fw_hint: '先在「校准备份」页备份校准数据。然后电台关机，<strong>按住 PTT 开机</strong>直到屏幕出现进度条，用 USB-C 线连上电脑，点<strong>「安装最新固件」</strong>：网页下载最新版本、校验后直接写入，一步完成。写完把电台关机再开机。',
           btn_online_fw: '安装最新固件', lnk_release: '发布页', adv_flash: '高级：选固件文件、检测设备、片外资源、中断续写',
@@ -993,6 +998,7 @@
           prog_ready: 'Ready', sec_console: '▾ Console Log', btn_copy: 'Copy', btn_clear: 'Clear',
           no_serial: 'Web Serial API is not supported here. Please use desktop Chrome, Edge, or Opera.',
           online_fw_title: 'Latest released firmware',
+          stock_data_hint: 'The stock firmware keeps its letters in the external flash. If its screen shows vertical bars instead of text, another firmware has written over them. This checks them and the SSB patch, and puts them back. It works with the radio switched on normally, on stock and custom firmware.', btn_stock_data: 'Check stock screen data',
           stock_title: 'Restore stock firmware', stock_hint: 'Puts the radio back on the manufacturer\'s firmware. Same steps as above: switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect USB-C, then choose the language. The calibration is not touched.', btn_stock_en: 'Stock firmware, English v8.02.16', btn_stock_zh: 'Stock firmware, Chinese v8.01.49',
           online_fw_hint: 'Back up the calibration first (Calibration tab). Then switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect it over USB-C and click <strong>Install latest firmware</strong>: the page downloads the latest build, checks it and writes it in one go. Switch the radio off and on when it is done.',
           btn_online_fw: 'Install latest firmware', lnk_release: 'Releases', adv_flash: 'Advanced: firmware file, probe, assets, resume',
@@ -1464,6 +1470,7 @@
         }
         els.btnAppsScan.disabled = !ok || busy;
         els.btnAppsAbort.disabled = !busy;
+        { const b = $('btnStockData'); if (b) b.disabled = !ok || busy; }
         ['btnStockEn', 'btnStockZh'].forEach(id => { const b = $(id); if (b) b.disabled = !ok || busy || !(stockFiles && stockFiles[id]); });
         if (manifest) {
           $('btnOnlineFw').disabled = busy || !onlineFwFile || !('serial' in navigator);
@@ -2988,10 +2995,10 @@
         setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
         try {
           let io = await openSerial(true);
-          let hasExtRw = false, k5Ts = 0;
+          let hasExtRw = false, k5Ts = 0, customFw = false;
           try {
             const hs = await k5Handshake(io);
-            k5Ts = hs.ts;
+            k5Ts = hs.ts; customFw = !!hs.ver;
             await extCrc32(io, k5Ts, 0, SECTOR_SIZE);
             hasExtRw = true;
             log(L('检测到自定义固件支持 0x073x 硬件 CRC-32 差分恢复。', 'Detected custom firmware with 0x073x hardware CRC-32 differential restore.'), 'ok');
@@ -3068,7 +3075,7 @@
             if (plan.devInfoSelected) {
               throw new Error(L('原厂固件禁止通过 0x02C5 写入出厂设备信息区 (0x1FF000–0x1FFFFF)。如需恢复该区域，请先刷入自定义固件。', 'Stock firmware blocks writing factory device info (0x1FF000–0x1FFFFF) via 0x02C5. Flash custom firmware first to restore it.'));
             }
-            const allowed = plan.sectors.filter(a => a < DEVINFO_BASE);
+            const allowed = plan.sectors.filter(a => a < DEVINFO_BASE || (customFw && a >= 0x300000));     // 0x02C5 of firmware 1.2.0+
             const blockedCnt = plan.sectors.length - allowed.length;
             if (blockedCnt > 0) {
               log(L(`原厂协议 0x02C5 仅允许写入 < 0x1FF000，已自动跳过 ${blockedCnt} 个高地址扇区（大范围恢复建议刷入自定义固件或使用 restore_ext_flash.py）。`, `Stock 0x02C5 only allows writes < 0x1FF000; skipped ${blockedCnt} higher sectors (use custom FW or restore_ext_flash.py for full 4 MB).`), 'warn');
@@ -3411,6 +3418,74 @@
         await runDfu(true);
       }
       Object.keys(STOCK_FW).forEach(id => $(id).addEventListener('click', () => installStock(id)));
+
+      /* what the stock firmware reads from the external flash: letters (0x056300 6 px, 0x056600 8 x 14), the
+       * Chinese font, the SSB patch (0x0A0000), APRS symbol names. Taken from a radio with 8.02.15. */
+      const STOCK_DATA = { file: 'stock/K10PRO_ext_050000_0A5FFF.bin', base: 0x050000, size: 352256, sha256: '86e154d65efe8467d58788d7a341ad202ef236f3b58ed9c0c3ce92b117a7731c' };
+      /* a squelch record cannot look like this (the firmware's own check, App/radio.c) */
+      function calLooksLost(cal) {
+        for (let b = 0; b < 7; b++) {
+          const q = cal.subarray(b * 24, b * 24 + 12);
+          if (q[0] > 127 || q[0] < q[2] || q[4] > q[6] || q[6] > 127 || q[8] > q[10] || q[10] > 127) return true;
+        }
+        return isAllByte(cal, 0x00);
+      }
+      async function runStockData() {
+        if (busy) return;
+        busy = true; abortReq = false; updateButtons();
+        setStatus('busy', I18N[lang].st_busy);
+        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
+        try {
+          const io = await openSerial(false);
+          const want = new Uint8Array(await (await fetchStock(STOCK_DATA)).arrayBuffer());
+          const { sessionId, fwStr } = await k10Handshake(io);
+          log(L(`检查原厂显示数据：已连接 ${fwStr}`, `Stock screen data: connected (${fwStr})`), 'ok');
+          if (calLooksLost(await k10ReadRange(io, sessionId, CAL_BASE, 7 * 24))) {
+            log(L('⚠ 出厂校准区 (0x020000) 看起来已被覆盖：静噪和发射功率会不准。校准每台不同，只能用本机以前的备份恢复。', '⚠ The factory calibration (0x020000) looks overwritten: squelch and transmit power will be off. It differs from radio to radio, so only a backup of this radio can restore it.'), 'err');
+          } else {
+            log(L('出厂校准区 (0x020000) 看起来正常。', 'The factory calibration (0x020000) looks sane.'), 'ok');
+          }
+          const bad = [], old = [];
+          for (let off = 0; off < want.length; off += SECTOR_SIZE) {
+            const cur = await k10ReadRange(io, sessionId, STOCK_DATA.base + off, SECTOR_SIZE);
+            if (crc32_ieee(cur) !== crc32_ieee(want.subarray(off, off + SECTOR_SIZE))) { bad.push(off); old.push(cur); }
+            setProgress(((off + SECTOR_SIZE) / want.length) * 60, L(`检查 ${off / SECTOR_SIZE + 1} / ${want.length / SECTOR_SIZE} 扇区（不同 ${bad.length}）`, `Checking sector ${off / SECTOR_SIZE + 1} / ${want.length / SECTOR_SIZE} (${bad.length} differ)`));
+          }
+          if (bad.length === 0) {
+            log(L('原厂显示数据完好，不用修复。', 'The stock screen data is complete; nothing to repair.'), 'ok');
+            setProgress(100, L('原厂显示数据完好', 'Stock screen data complete'), 'ok');
+            setStatus('ok', I18N[lang].st_done);
+            return;
+          }
+          const where = bad.map(o => '0x' + (STOCK_DATA.base + o).toString(16).toUpperCase().padStart(6, '0'));
+          log(L(`${bad.length} 个扇区和原厂数据不同：${where.join(' ')}`, `${bad.length} sectors differ from the stock data: ${where.join(' ')}`), 'warn');
+          if (!confirm(L(`有 ${bad.length} 个扇区和原厂显示数据不同。\n\n要写回原厂数据吗？现有内容会先下载到电脑作为备份。不会改校准、信道和设置。`, `${bad.length} sectors differ from the stock screen data.\n\nWrite the stock data back? What is there now is downloaded first as a backup. Calibration, channels and settings are not touched.`))) {
+            setProgress(100, L('已检查，未修改', 'Checked, nothing changed'), 'ok');
+            setStatus('ok', I18N[lang].st_done);
+            return;
+          }
+          const bak = new Uint8Array(want);
+          bad.forEach((o, i) => bak.set(old[i], o));
+          triggerAutoDownload(bak, `k10_stock_data_before_0x050000_${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.bin`);
+          for (let i = 0; i < bad.length; i++) {
+            const addr = STOCK_DATA.base + bad[i], sec = want.subarray(bad[i], bad[i] + SECTOR_SIZE);
+            await k10WriteRange(io, sessionId, addr, sec);
+            if (crc32_ieee(await k10ReadRange(io, sessionId, addr, SECTOR_SIZE)) !== crc32_ieee(sec)) {
+              throw new Error(L(`扇区 ${where[i]} 写后校验失败`, `Sector ${where[i]} does not read back right`));
+            }
+            setProgress(60 + ((i + 1) / bad.length) * 40, L(`写回 ${i + 1} / ${bad.length} 扇区`, `Writing sector ${i + 1} / ${bad.length}`));
+          }
+          log(L(`已写回并校验 ${bad.length} 个扇区。请关机再开机。`, `${bad.length} sectors written back and verified. Switch the radio off and on.`), 'ok');
+          setProgress(100, L('原厂显示数据已修复', 'Stock screen data repaired'), 'ok');
+          setStatus('ok', I18N[lang].st_done);
+        } catch (e) {
+          handleSessionError(e);
+        } finally {
+          await closeSerial();
+          busy = false; abortReq = false; updateButtons();
+        }
+      }
+      $('btnStockData').addEventListener('click', runStockData);
       $('btnOnlineFw').addEventListener('click', installOnlineFirmware);
       $('btnOnlineApps').addEventListener('click', installOnlineApps);
       $('btnPickRec').addEventListener('click', () => {
