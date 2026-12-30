@@ -1,33 +1,36 @@
 # UV-K10 Pro Flasher
 
-Web Serial flasher and manager dedicated to **uv-k10-pro-firmware-custom** (F4HWN v7.0 for Quansheng UV-K10 Pro).
+**https://f0c.github.io/uv-k10-pro-flasher/** installs [uv-k10-pro-firmware-custom](https://github.com/f0c/uv-k10-pro-firmware-custom) on the Quansheng UV-K10 Pro and manages its apps, pictures and backups. Choose the firmware version on top of the page: **2.0** (current) or **1.3.8** (the last 1.x).
 
-专用于 **uv-k10-pro-firmware-custom**（泉盛 UV-K10 Pro 的 F4HWN v7.0 自定义固件）的 Web Serial 在线烧录与管理工具。
+给泉盛 UV-K10 Pro 安装 [uv-k10-pro-firmware-custom](https://github.com/f0c/uv-k10-pro-firmware-custom)，并管理小程序、图片和备份的网页。在页面顶部选固件版本：**2.0**（当前）或 **1.3.8**（1.x 最后一版）。
 
-> **Local only / 纯本地运行**：All flashing, slot management, app installation, and calibration backups run directly in your browser via Web Serial API (desktop Chrome / Edge / Opera). No firmware or radio data is ever uploaded.
->
-> 如需烧录或管理 **uv-k10-pro-ble-firmware**（4 槽位 `K10B`）及旧版固件，请使用 `uv-k10-pro-ble-firmware/uv-k10-pro-flasher-desktop` 中的桌面工具（macOS 原生 App + Python 脚本）。
+Needs Chrome, Edge or Opera on a computer (Web Serial). Everything runs in the browser; nothing from the radio is uploaded. The page only fetches the release files and a public counter of flashes.
 
-## Features (`index.html`)
+需要电脑上的 Chrome、Edge 或 Opera。全部在浏览器里完成，电台里的数据不会上传；网页只下载发布文件，并给公开的烧写次数计数。
 
-| Feature | Protocol / Region | Details |
-|---|---|---|
-| **Latest release (online)** | `manifest.json` on `f0c.github.io/uv-k10-pro-firmware-custom` | Loads the firmware and the K10 apps built by the firmware repository's release workflow (tag `v<version>`), checks size and SHA-256, and writes them directly to the radio in one click. Apps marked **K10** were written or changed for the K10; the others are upstream sources built for the K10. `?manifest=<url>` points to another manifest. |
-| **Restore stock firmware** | `stock/*.raw.bin` (DFU, same as below) | One-click restore of the manufacturer's firmware: English v8.02.16 or Chinese v8.01.49 raw images (unpacked from the stock `_publish.bin`), size and SHA-256 checked before flashing. Calibration is not touched. |
-| **DFU Firmware Flash** | `0x02C0 / 0x02D8 / 0x02C1 / 0x02C2` (`0x08002000`, 120 KiB) | Supports raw `.bin`, F4HWN v7.0 `FWAT` release packages (auto-strips external assets before DFU), and official `_publish.bin` (auto-decrypt). Never touches the 8 KiB bootloader or `0x020000` calibration. |
-| **External FW Assets (`FW_ASSETS`)** | `0x0750–0x0757` (16 KiB per slot, `FWA1`) | Syncs external fonts/menu strings after DFU boot (or standalone `.assets.bin`) with `build_id` verification and live LCD reload. |
-| **5-Slot Multiboot (`FMB1`)** | `0x0720–0x0729` (Slot 0 `0x030000`, Slots 1–4 `0x102000–0x181FFF`) | Read-only status/CRC check for Slot 0 (firmware-managed backup); erase, write, auto-sync `FWAT` assets, on-radio CRC-32 verify, and Config Bank 1–4 reset (`0x0728`) for Slots 1–4. Hold **MENU** at power-on to switch. |
-| **Overlay Apps (64 Slots, `FAP1`)** | `0x0730–0x0737`, `0x0760–0x0761` (`0x200000–0x27FFFF`, 64 × 8 KiB; firmware before 1.2.0: `0x1A2000`, 46 slots) | Drag-and-drop batch install/update of `APP_TARGET=k10` `.app` files (same-name updates preserve 16 B local config), per-slot `.app` backup, and uninstall. |
-| **SSTV Colour Picture (`SPIC`)** | `0x02BC + 0x02C3 / 0x02C5` (`0x300000–0x31C20F`, 115,216 B) | Converts any local image to 320×240 BT.601 YCbCr 4:2:0 (`SPIC` header + CRC-32) with cover/contain preview and uploads it to external flash for `SSTV` colour transmission in all 14 modes (firmware 1.2.0+). |
-| **Full Backup (4 MB)** | `0x02BC + 0x02C3` (`0x000000–0x3FFFFF`) | Read-only backup of the whole 4 MiB external flash (about 30 min). Firmware before 1.2.0 stops at `0x1FF000`; the part read is still saved. |
-| **Calibration Backup** | `0x02BC + 0x02C3` (`0x020000–0x020FFF`, 4 KiB) | Read-only backup of factory calibration (squelch, 7-band TX power, battery ADC, crystal) with SHA-256 verification. Works on both stock and custom firmware. |
+## From 1.x to 2.0 / 从 1.x 升级
 
-## Quick Start
+1. **Backup & Restore**: make a full backup (about 30 minutes) and keep it. / 先做整片备份并保存好。
+2. **Flash FW**: radio off, hold **PTT** while switching it on, then install the firmware. / 关机，按住 PTT 开机，安装固件。
+3. Switch the radio on normally. **Apps**: “Tick those on the radio”, then “Download & install selected”. / 正常开机，到“小程序”页点“勾选电台上原有的”，再安装。
 
-1. **Back up calibration first**: Power on normally, connect USB-C, open **Calibration / 校准备份**, read and download `k10_calibration_0x020000_*.bin`.
-2. **Flash main firmware (DFU)**: Click **Load latest firmware** (or select a `.bin` yourself), power off, **hold PTT while switching power on** until the progress bar appears, and click **Flash Main FW (DFU)**.
-3. **Sync external assets (if applicable)**: If your build enables `ENABLE_FEAT_F4HWN_FW_ASSETS` (`FWAT` package), power on normally after DFU and click **Sync Assets to Running Slot**.
-4. **Install Overlay Apps**: Power on normally, open **Apps (64 Slots)**, tick apps under **Latest released apps** and click **Download & install selected** to write them straight to the radio in one step (or drag local `build/Apps-K10/*.app` files below and click **Batch Install / Update**).
+Channels and settings stay. Apps of 1.x do not run on 2.0 and are replaced by their 2.0 builds; their own settings are not carried over. / 信道和设置保留；1.x 的小程序换成 2.0 版，小程序自己的设置不会带过来。
+
+**Back to 1.x / 退回 1.x**: choose 1.3.8, flash it, then install its apps or restore the backup made before. / 选 1.3.8 刷入，再装它的小程序，或恢复升级前的备份。
+
+## How the two versions are kept apart / 两个版本怎么分开
+
+Firmware 2.0 keeps its apps in a shared pool (428 pages of 4 KB, `App/apps/app_overlay.h`), 1.x in 64 fixed slots of 8 KB. Writing the one way to a radio that runs the other would spoil its apps, so each has a page of its own: `index.html` for 2.0, `1.x.html` for 1.3.8. Both ask the radio first and write no apps, and 1.x no full restore, when it runs the other generation; the page then offers to switch.
+
+The release lists are `manifest-v2.json` (2.x) and `manifest.json` (1.3.8) on the firmware repository's Pages; `?manifest=<url>` takes another one. `stock/` holds the manufacturer's firmware and screen data.
+
+## Test
+
+```bash
+python3 tests/sim.py ../uv-k10-pro-firmware-custom SITE BACKUP_1X.bin
+```
+
+Runs both pages in headless Chrome against a simulated radio: for 2.0 the firmware's own app-pool functions, for 1.x a model of its slots. `SITE` is what the firmware's `tools/release_manifest.py --out` and `tools/release_keep_1x.sh` write, `BACKUP_1X.bin` a 4 MB backup of a radio with firmware 1.3.x. The bootloader is not simulated.
 
 ## Soft-Power Switch Rescue / 软开关救砖
 
@@ -35,9 +38,3 @@ If bad firmware prevents the soft power switch from resetting into DFU:
 1. Remove the battery and unplug USB-C for **30 seconds**.
 2. Flip the power switch to **ON** first.
 3. Hold **PTT**, insert the battery, and plug in USB-C.
-
-## Related Repositories
-
-- `f0c/uv-k10-pro-firmware-custom` — F4HWN v7.0 custom firmware for UV-K10 Pro (5 slots + 64 overlay apps)
-- `f0c/uv-k10-pro-ble-firmware` — BLE-centric UV-K10 Pro firmware (includes `uv-k10-pro-flasher-desktop/` macOS App & Python CLI/GUI)
-- `f0c/uvk10ble` — iOS companion app for UV-K10 Pro

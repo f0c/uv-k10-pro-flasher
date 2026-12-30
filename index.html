@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UV-K10 Pro Flasher · F4HWN v7.0 Custom</title>
+  <title>UV-K10 Pro Flasher</title>
   <style>
     :root {
       --bg: #0e1117;
@@ -118,7 +118,7 @@
     .banner {
       display: none; padding: 11px 14px; border-radius: var(--radius);
       border: 1px solid rgba(239,68,68,0.4); background: var(--err-soft);
-      color: #fecaca; font-size: 13px;
+      color: #fecaca; font-size: 15px; font-weight: 600;
     }
     .banner.show { display: block; }
 
@@ -246,6 +246,9 @@
     .online-app input { margin-top: 3px; }
     .online-app .oa-name { font-weight: 600; }
     .online-app .oa-desc { font-size: 12px; color: var(--muted); }
+    .callout a { color: #93c5fd; }
+    .pic-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.08); }
+    .pic-acts { display: flex; gap: 6px; flex-wrap: wrap; }
     .online-app .oa-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
     .slot-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .file-label {
@@ -329,6 +332,10 @@
     footer {
       text-align: center; padding: 10px 16px 22px; font-size: 11.5px; color: var(--muted);
     }
+    .gen { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; font-size: 14px; font-weight: 600; }
+    .gen a { padding: 7px 14px; border-radius: 9px; border: 1px solid rgba(255,255,255,.16); color: inherit; text-decoration: none; }
+    .gen a[aria-current] { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .gen-note { font-weight: 400; color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
@@ -337,14 +344,14 @@
       <div class="brand-icon">K10</div>
       <div>
         <h1>UV-K10 Pro Flasher</h1>
-        <div class="brand-sub">uv-k10-pro-firmware-custom · F4HWN v7.0</div>
+        <div class="brand-sub">uv-k10-pro-firmware-custom</div>
       </div>
     </div>
 
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="flash" data-i18n="tab_flash">烧录固件</button>
       <button class="tab" data-tab="multiboot" data-i18n="tab_mb">5 槽位多启动</button>
-      <button class="tab" data-tab="apps" data-i18n="tab_apps">小程序 (64槽)</button>
+      <button class="tab" data-tab="apps" data-i18n="tab_apps">小程序</button>
       <button class="tab" data-tab="sstv" data-i18n="tab_sstv">SSTV 图片</button>
       <button class="tab" data-tab="cal" data-i18n="tab_cal">备份与恢复</button>
     </nav>
@@ -362,9 +369,18 @@
 
   <main>
     <div id="browserBanner" class="banner"></div>
+    <!-- each generation of the firmware keeps its apps in its own way: one page for each, chosen here -->
+    <nav class="gen" id="genBar"><span data-i18n="gen_label">固件版本</span>
+      <a href="./" aria-current="page" data-i18n="gen_new"></a>
+      <a href="1.x.html" data-i18n="gen_old"></a>
+      <span class="gen-note" data-i18n="gen_note"></span>
+    </nav>
+    <div id="genWrong" class="callout danger" style="display:none;margin-bottom:14px;"><span data-i18n="gen_wrong"></span> <a data-i18n="gen_switch" style="font-weight:700;"></a></div>
+
 
     <!-- TAB 1: DFU FLASH + EXTERNAL FW ASSETS -->
     <section id="panel-flash" class="panel active">
+      <div class="callout info" style="margin-bottom:14px;"><span data-i18n="old_hint"></span></div>
       <div class="card" id="onlineFwCard">
         <div class="card-head">
           <div class="card-title" data-i18n="online_fw_title">最新发布的固件</div>
@@ -433,7 +449,7 @@
       <!-- Stage 2: External Firmware Assets -->
       <div class="card">
         <div class="card-head">
-          <div class="card-title" data-i18n="assets_title">阶段 2 · 片外固件资源同步 (F4HWN v7.0 FW_ASSETS)</div>
+          <div class="card-title" data-i18n="assets_title">阶段 2 · 片外固件资源同步 (FW_ASSETS)</div>
           <span id="assetsStatusBadge" class="badge">—</span>
         </div>
         <p class="hint" data-i18n="assets_hint">
@@ -470,7 +486,7 @@
     <section id="panel-multiboot" class="panel">
       <div class="card">
         <div class="card-head">
-          <div class="card-title" data-i18n="mb_title">F4HWN v7.0 五槽位多启动管理 (FMB1)</div>
+          <div class="card-title" data-i18n="mb_title">五槽位多启动管理 (FMB1)</div>
           <div class="actions">
             <button id="btnMbRefresh" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_mb_refresh">读取全部 5 槽位</button>
             <button id="btnMbAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
@@ -484,16 +500,17 @@
       </div>
     </section>
 
-    <!-- TAB 3: OVERLAY APPS (64 SLOTS, FAP1) -->
+    <!-- TAB 3: APPS (the app pool of firmware 2.0) -->
     <section id="panel-apps" class="panel">
       <div class="card" id="onlineAppsCard">
         <div class="card-head">
           <div class="card-title" data-i18n="online_apps_title">最新发布的小程序</div>
           <span id="onlineAppsBadge" class="badge">—</span>
         </div>
-        <p class="hint" data-i18n="online_apps_hint">都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「下载并安装选中的小程序」，一步直接写入电台（电台正常开机、连着 USB）。</p>
+        <p class="hint" data-i18n="online_apps_hint">都是在固件仓库里按 UV-K10 Pro 编译的 2.0 版：标「K10」的是专为 K10 写或改过的，其余源码来自上游。<strong>从 1.x 升级后，原来的小程序要换成 2.0 版：</strong>点「勾选电台上原有的」，再点「下载并安装选中的小程序」。1.x 小程序自己的设置不会带过来。</p>
         <div class="actions">
           <button id="btnPickRec" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_rec">选推荐</button>
+          <button id="btnPickInstalled" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_inst">勾选电台上原有的</button>
           <button id="btnPickAll" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_all">全选</button>
           <button id="btnPickNone" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_pick_none">全不选</button>
         </div>
@@ -504,20 +521,18 @@
       </div>
       <div class="card">
         <div class="card-head">
-          <div class="card-title" data-i18n="apps_title">小程序管理 (Overlay Apps · 64 槽位)</div>
+          <div class="card-title" data-i18n="apps_title">电台上的小程序</div>
           <div class="actions">
-            <button id="btnAppsScan" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_apps_scan">扫描 64 槽位</button>
+            <button id="btnAppsScan" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_apps_scan">读取电台</button>
             <button id="btnAppsAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
           </div>
         </div>
 
-        <p class="hint" data-i18n="apps_hint">
-          <strong>正常开机模式：</strong>外置 Flash <code>0x200000–0x27FFFF</code>（4 MB 芯片的上半部分）共 64 个 8 KiB 小程序槽位（固件 1.2.0 起；更早的固件是 0x1A2000 起 46 个）。必须使用 <code>APP_TARGET=k10 ./compile-app.sh All</code> 编译生成的 <code>.app</code> 文件。支持多选或拖拽批量安装；同名小程序自动原地更新并<strong>保留本地配置</strong>。
-        </p>
+        <p class="hint" data-i18n="apps_hint"><strong>电台正常开机、连上 USB。</strong>需要 2.0 固件。小程序和 SSTV 图片共用 1,712 KB 空间，最多 96 个；同名的会原地更新，并<strong>保留它自己的设置</strong>。也可以拖入自己编译的 <code>.app</code>（<code>APP_TARGET=k10</code>，2.0 版）；1.x 的 <code>.app</code> 不能用。</p>
 
         <div id="appDropzone" class="dropzone" tabindex="0" role="button">
           <div class="dropzone-main" data-i18n="app_drop_main">点击选择或拖拽一个或多个 .app 文件批量安装 / 更新</div>
-          <div class="dropzone-sub" data-i18n="app_drop_sub">如 APRSRX.app、APRSTX.app、Beacon.app、BroadcastFM.app、KISSTNC.app、SWRadio.app</div>
+          <div class="dropzone-sub" data-i18n="app_drop_sub">如 APRS.app、Sat.app、SWRadio.app、SSTV.app</div>
           <input id="appFileInput" type="file" accept=".app,application/octet-stream" multiple />
         </div>
 
@@ -542,33 +557,31 @@
                 <th>#</th>
                 <th data-i18n="th_name">名称</th>
                 <th data-i18n="th_ver">版本</th>
-                <th data-i18n="th_size">代码 / 资源</th>
+                <th data-i18n="th_size">占用空间</th>
                 <th data-i18n="th_shortcut">快捷键 / 标志</th>
                 <th data-i18n="th_actions">操作</th>
               </tr>
             </thead>
             <tbody id="appsTableBody">
-              <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;" data-i18n="apps_empty_hint">点击“扫描 64 槽位”读取电台已安装的小程序</td></tr>
+              <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;" data-i18n="apps_empty_hint">点“读取电台”查看已装的小程序</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 4: SSTV COLOUR PICTURE (0x300000-0x31FFFF) -->
+    <!-- TAB 4: SSTV PICTURES (containers in the app pool) -->
     <section id="panel-sstv" class="panel">
       <div class="card">
         <div class="card-head">
-          <div class="card-title" data-i18n="sstv_title">SSTV 彩色图片 (SSTV · 0x300000)</div>
+          <div class="card-title" data-i18n="sstv_title">SSTV 图片</div>
           <div class="actions">
             <span id="sstvStatusBadge" class="badge">—</span>
-            <button id="btnSstvCheck" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_sstv_check">检查电台图片</button>
+            <button id="btnSstvCheck" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_sstv_check">读取电台</button>
             <button id="btnSstvAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
           </div>
         </div>
-        <p class="hint" data-i18n="sstv_hint">
-          <strong>正常开机模式（固件 1.2.0 起）：</strong><code>SSTV</code> 小程序支持以全部 14 种模式（Robot、Martin、Scottie、PD）发射 320×240 彩色图片，读取外置 Flash <code>0x300000–0x31C20F</code>（115,216 B，<code>SPIC</code> 头 + BT.601 YCbCr 4:2:0）。选择任意本地图片即可自动缩放编码并上传；未上传或清除后将回退发射开机图。
-        </p>
+        <p class="hint" data-i18n="sstv_hint"><strong>电台正常开机、连上 USB。</strong>需要 2.0 固件和 <code>SSTV</code> 小程序。一个图片位存一张图，占 128 KB：“发射”位由这里写入，在 SSTV 小程序里选着发；“接收”位由电台存收到的图，满了先覆盖最旧的。图片只在你的电脑上转换，不上传。</p>
 
         <div id="sstvDropzone" class="dropzone" tabindex="0" role="button">
           <div class="dropzone-main" data-i18n="sstv_drop_main">点击选择或拖拽图片 (JPG / PNG / WebP / BMP)</div>
@@ -592,10 +605,13 @@
           </div>
         </div>
 
+        <input id="picTitle" class="restore-select" type="text" maxlength="31" style="width:100%;" data-ph="pic_title" />
         <div class="actions">
-          <button id="btnSstvUpload" class="btn btn-primary" type="button" disabled data-i18n="btn_sstv_upload">上传到电台 (0x300000)</button>
-          <button id="btnSstvClear" class="btn btn-danger" type="button" data-i18n="btn_sstv_clear">清除电台图片</button>
+          <button id="btnPicAddTx" class="btn btn-secondary" type="button" data-i18n="btn_pic_tx">新建发射图片位</button>
+          <button id="btnPicAddRx" class="btn btn-secondary" type="button" data-i18n="btn_pic_rx">新建接收图片位</button>
         </div>
+        <div id="picList" class="online-apps"></div>
+      
       </div>
     </section>
 
@@ -657,7 +673,7 @@
             <button id="btnFullAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
           </div>
         </div>
-        <p class="hint" data-i18n="full_hint">正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。固件 1.2.0 起才能读 2 MB 以上；更早的固件读到 <code>0x1FF000</code> 为止，备份会停在那里并照样保存已读部分。</p>
+        <p class="hint" data-i18n="full_hint">正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。从 1.x 升级前请先做一份。<strong>高危恢复前请务必先完成备份！</strong></p>
         <div class="actions">
           <button id="btnFullRead" class="btn btn-primary" type="button" data-i18n="btn_full_read">整片备份</button>
           <button id="btnFullSave" class="btn btn-secondary" type="button" disabled data-i18n="btn_full_save">下载 (.bin)</button>
@@ -666,16 +682,16 @@
         <details class="subtle" id="fullRestoreDetails">
           <summary data-i18n="full_restore_summary">整片 / 分区恢复（高危高级操作）</summary>
           <div class="subtle-body">
-            <div class="callout danger" data-i18n="full_restore_warn"></div>
+            <div class="callout danger" data-i18n="full_restore_warn"><strong>⚠ 极高危操作 · 务必先备份！</strong>恢复会直接改写外置 Flash，覆盖频道、设置、固件槽位与 SSB 补丁。<strong>操作前请务必先完成「校准备份」和「整片备份」并妥善保存！</strong>切勿刷入其他电台的整片备份；写入过程中严禁断电、拔线或关闭网页。只改写有差异的 4 KiB 扇区。小程序和图片不随整片恢复，请单独选“小程序和图片”；1.x 备份里的小程序 2.0 不能用，会改为勾选对应的 2.0 版。</div>
             <div class="actions">
               <input id="fullRestoreInput" type="file" accept=".bin,application/octet-stream" />
               <button id="btnFullPickRestore" class="btn btn-secondary" type="button" data-i18n="btn_full_pick_restore">选择整片备份 (.bin)</button>
               <select id="selFullRegion" class="restore-select">
-                <option value="all" data-i18n="reg_all">整片（按文件大小，跳过敏感区）</option>
+                <option value="all" data-i18n="reg_all">整片（不含小程序和图片，默认跳过敏感区）</option>
                 <option value="stock" data-i18n="reg_stock">仅原厂配置与资源（含 SSB 补丁）</option>
-                <option value="multiboot" data-i18n="reg_mb">多启动固件槽位 (0x030000 / 0x102000–0x181FFF)</option>
-                <option value="apps" data-i18n="reg_apps">小程序区 (0x200000–0x27FFFF)</option>
-                <option value="sstv" data-i18n="reg_sstv">SSTV 图片区 (0x300000–0x31FFFF)</option>
+                <option value="multiboot" data-i18n="reg_mb">固件槽位 1–4 (0x102000–0x181FFF)</option>
+                <option value="apps" data-i18n="reg_apps">小程序和图片（逐个装回）</option>
+                <option value="blocks" data-i18n="reg_blocks">卫星过境表和短波收藏</option>
               </select>
             </div>
             <div id="fullRestoreInfo" class="info-bar">
@@ -751,7 +767,7 @@
   </main>
 
   <footer>
-    UV-K10 Pro Flasher · Dedicated to f0c/uv-k10-pro-firmware-custom (F4HWN v7.0) · Local Web Serial only · Chrome / Edge Desktop
+    UV-K10 Pro Flasher · For f0c/uv-k10-pro-firmware-custom 2.0 · Local Web Serial only · Chrome / Edge Desktop
   </footer>
 
   <script>
@@ -795,11 +811,8 @@
       const DEVINFO_SIZE = 0x1000;
       const SECTOR_SIZE  = 0x1000;
 
-      const SAT_PIC_BASE    = 0x300000;
-      const SAT_PIC_MAGIC   = 0x43495053;
       const SAT_PIC_W       = 320;
       const SAT_PIC_H       = 240;
-      const SAT_PIC_HDR     = 16;
       const SAT_PIC_PAYLOAD = 115200;
 
       const APP_BASE = 0x08002000;
@@ -816,7 +829,24 @@
       const FWAT_MAGIC  = 0x54415746;
       const FWA_MAX     = 0x4000;
 
-      const APP_SLOT_COUNT   = 64;
+      /* the app pool of firmware 2.0 (App/apps/app_overlay.h): 428 pages of 4 KiB. An app is its
+       * header page (its slot, 0..95) and the pages its map lists, anywhere in the pool */
+      const APP_SLOT_COUNT   = 96;
+      const APP_HDR_VERSION  = 2;
+      const APP_ABI_K10      = 17;
+      const POOL_PAGES       = 428;
+      const POOL_LOW_PAGES   = 256;
+      const PAGE_BYTES       = 0x1000;
+      const APP_MAP_OFFSET   = 0x0064;
+      const APP_MAP_MAX      = 64;
+      const APP_FLAG_PAGED   = 0x1000;
+      const APP_FLAG_PICTURE = 0x2000;
+      const ERASE_KEEP = 0, ERASE_REPLACE = 1, ERASE_PAGES = 2;
+      const pageBase = p => p < POOL_LOW_PAGES ? 0x200000 + p * PAGE_BYTES : 0x400000 - (p - POOL_LOW_PAGES + 1) * PAGE_BYTES;
+      /* pictures (App/apps/k10_pic.h): a container is an app header with 31 pages */
+      const PIC_BYTES = 0x1F000, PIC_MAGIC = 0x5049434B, PIC_DATA = 256, PIC_PAIR = 960, PIC_PAIRS = 128;
+      /* apps of 1.x that have another name in 2.0 */
+      const RENAMED = { 'APRS RX': 'APRS', 'APRS TX': 'APRS', 'APRS Edit': 'APRS', 'APRS DIGI': 'APRS', 'ATIS DSC RX': 'DSC RX' };
       const APP_MAGIC        = 0x31504146;
       const APP_ASSET_OFFSET = 0x0100;
       const APP_ASSET_MAX    = 0x0F00;
@@ -857,7 +887,14 @@
 
       const I18N = {
         zh: {
-          tab_flash: '烧录固件', tab_mb: '5 槽位多启动', tab_apps: '小程序 (64槽)', tab_sstv: 'SSTV 图片', tab_cal: '备份与恢复',
+          btn_pic_tx: '新建发射图片位',
+          btn_pic_rx: '新建接收图片位',
+          pic_title: '图片标题，可不填（英文，最多 31 个字）',
+          reg_blocks: '卫星过境表和短波收藏',
+          btn_pick_inst: '勾选电台上原有的',
+          old_hint: '<strong>从 1.x 升级到 2.0：</strong>① 在“备份与恢复”做整片备份；② 在这里刷入固件；③ 正常开机，到“小程序”页点「勾选电台上原有的」并安装。信道和设置会保留。',
+          gen_label: '固件版本', gen_new: '2.0（当前）', gen_old: '1.3.8（历史版本）', gen_note: '整页按所选版本工作，换版本请在这里点', gen_wrong: '电台现在是 1.x 固件，本页选的是 2.0，没有写入任何内容。要升级就先在“烧录固件”刷入 2.0；要留在 1.x，请', gen_switch: '切换到 1.3.8',
+          tab_flash: '烧录固件', tab_mb: '5 槽位多启动', tab_apps: '小程序', tab_sstv: 'SSTV 图片', tab_cal: '备份与恢复',
           st_idle: '未连接', st_busy: '通信中…', st_done: '完成', st_err: '出错',
           flash_hint: '<strong>阶段 1 · DFU 刷写主固件：</strong>连接 USB-C，关机状态下<strong>按住 PTT 开机</strong>直到屏幕出现进度条。支持 <code>f4hwn.k10.bin</code>（纯镜像或含片外资源的 <code>FWAT</code> 复合包）及官方 <code>_publish.bin</code>。',
           drop_main: '点击选择或拖拽 K10 固件 (.bin)',
@@ -867,26 +904,26 @@
           adv_more: '软开关救砖提示与中断续写',
           rescue_tip: '若固件异常导致拨开关不复位：取下电池并拔 USB 等 30 秒 → <strong>先把电源开关拨到 ON</strong> → 按住 PTT → 装电池 → 插 USB。',
           adv_resume: '跳过握手续写', adv_page: '起始页',
-          assets_title: '阶段 2 · 片外固件资源同步 (F4HWN v7.0 FW_ASSETS)',
+          assets_title: '阶段 2 · 片外固件资源同步 (FW_ASSETS)',
           assets_hint: '<strong>正常开机模式：</strong>当固件启用了 <code>ENABLE_FEAT_F4HWN_FW_ASSETS</code>（字体、菜单文本存放在片外 16 KiB 资源区）时，刷完主固件后正常开机，点击下方按钮将 <code>FWA1</code> 资源包写入当前运行槽位并即时重载显示。也可单独选择 <code>.assets.bin</code> 补刷。',
           assets_ready_tip: '已从固件包中提取到配套的 FWA1 片外资源包。DFU 烧录完成并正常开机后，请点击“同步片外资源到运行槽”。',
           btn_pick_assets: '选择独立 .assets.bin', btn_check_assets: '检查电台资源状态', btn_sync_assets: '同步片外资源到运行槽',
-          mb_title: 'F4HWN v7.0 五槽位多启动管理 (FMB1)', btn_mb_refresh: '读取全部 5 槽位',
+          mb_title: '五槽位多启动管理 (FMB1)', btn_mb_refresh: '读取全部 5 槽位',
           mb_hint: '<strong>正常开机模式（运行 uv-k10-pro-firmware-custom）：</strong>槽位 0（<code>0x030000</code>）由固件自动备份主系统（只读）；槽位 1–4（<code>0x102000–0x181FFF</code>）可写入任意 K10 固件（若含 <code>FWAT</code> 资源包会自动一并写入该槽位资源区）。完成后<strong>按住 MENU 开机</strong>即可离线切换固件。',
-          apps_title: '小程序管理 (Overlay Apps · 64 槽位)', btn_apps_scan: '扫描 64 槽位',
-          apps_hint: '<strong>正常开机模式：</strong>外置 Flash <code>0x200000–0x27FFFF</code>（4 MB 芯片的上半部分）共 64 个 8 KiB 小程序槽位（固件 1.2.0 起；更早的固件是 0x1A2000 起 46 个）。必须使用 <code>APP_TARGET=k10 ./compile-app.sh All</code> 编译生成的 <code>.app</code> 文件。支持多选或拖拽批量安装；同名小程序自动原地更新并<strong>保留本地配置</strong>。',
+          apps_title: '电台上的小程序', btn_apps_scan: '读取电台',
+          apps_hint: '<strong>电台正常开机、连上 USB。</strong>需要 2.0 固件。小程序和 SSTV 图片共用 1,712 KB 空间，最多 96 个；同名的会原地更新，并<strong>保留它自己的设置</strong>。也可以拖入自己编译的 <code>.app</code>（<code>APP_TARGET=k10</code>，2.0 版）；1.x 的 <code>.app</code> 不能用。',
           app_drop_main: '点击选择或拖拽一个或多个 .app 文件批量安装 / 更新',
-          app_drop_sub: '如 APRSRX.app、APRSTX.app、Beacon.app、BroadcastFM.app、KISSTNC.app、SWRadio.app',
+          app_drop_sub: '如 APRS.app、Sat.app、SWRadio.app、SSTV.app',
           lbl_app_queue: '待安装队列', btn_apps_install: '批量安装 / 更新队列', btn_clear_queue: '清空队列', btn_switch_port: '切换串口', btn_apps_del_sel: '卸载选中', btn_apps_del_all: '全部清空',
-          th_name: '名称', th_ver: '版本', th_size: '代码 / 资源', th_shortcut: '快捷键 / 标志', th_actions: '操作',
-          apps_empty_hint: '点击“扫描 64 槽位”读取电台已安装的小程序',
-          sstv_title: 'SSTV 彩色图片 (SSTV · 0x300000)', btn_sstv_check: '检查电台图片',
-          sstv_hint: '<strong>正常开机模式（固件 1.2.0 起）：</strong><code>SSTV</code> 小程序支持以全部 14 种模式（Robot、Martin、Scottie、PD）发射 320×240 彩色图片，读取外置 Flash <code>0x300000–0x31C20F</code>（115,216 B，<code>SPIC</code> 头 + BT.601 YCbCr 4:2:0）。选择任意本地图片即可自动缩放编码并上传；未上传或清除后将回退发射开机图。',
+          th_name: '名称', th_ver: '版本', th_size: '占用空间', th_shortcut: '快捷键 / 标志', th_actions: '操作',
+          apps_empty_hint: '点“读取电台”查看已装的小程序',
+          sstv_title: 'SSTV 图片', btn_sstv_check: '读取电台',
+          sstv_hint: '<strong>电台正常开机、连上 USB。</strong>需要 2.0 固件和 <code>SSTV</code> 小程序。一个图片位存一张图，占 128 KB：“发射”位由这里写入，在 SSTV 小程序里选着发；“接收”位由电台存收到的图，满了先覆盖最旧的。图片只在你的电脑上转换，不上传。',
           sstv_drop_main: '点击选择或拖拽图片 (JPG / PNG / WebP / BMP)',
           sstv_drop_sub: '在本地转换为 320×240 YCbCr 4:2:0（约 112.5 KiB），不上传至任何服务器',
           sstv_fit_cover: '居中裁切填满 4:3', sstv_fit_contain: '完整缩放（留黑边）',
           lbl_sstv_src: '原图尺寸', lbl_sstv_out: '编码输出',
-          btn_sstv_upload: '上传到电台 (0x300000)', btn_sstv_clear: '清除电台图片',
+          
           cal_title: '出厂校准备份与恢复 (0x020000 · 4 KiB)',
           cal_hint: '<strong>正常开机模式（原厂固件与自定义固件均支持）：</strong>只读备份外置 Flash <code>0x020000–0x020FFF</code> 完整 4 KiB 出厂校准扇区（静噪、7 频段功率、电池、晶振校准）。<strong>任何刷机或恢复操作前，请务必先备份保存！</strong>',
           btn_cal_read: '读取校准数据', btn_cal_save: '下载备份 (.bin)',
@@ -897,31 +934,31 @@
           cal_confirm_warn: '我已明白正在覆盖本机出厂校准（<code>0x020000–0x020FFF</code>），<strong>确认已经做好本机备份</strong>，且所选文件来自本机。',
           btn_cal_restore: '写入校准到电台 (0x020000)',
           full_title: '整片备份与恢复 (4 MB)', btn_full_read: '整片备份', btn_full_save: '下载 (.bin)',
-          full_hint: '正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。固件 1.2.0 起才能读 2 MB 以上；更早的固件读到 <code>0x1FF000</code> 为止，备份会停在那里并照样保存已读部分。<strong>高危恢复前请务必先完成备份！</strong>',
+          full_hint: '正常开机模式：只读备份整片外置 Flash <code>0x000000–0x3FFFFF</code>（4 MB），约 30 分钟。从 1.x 升级前请先做一份。<strong>高危恢复前请务必先完成备份！</strong>',
           full_restore_summary: '整片 / 分区恢复（高危高级操作）',
-          full_restore_warn: '<strong>⚠ 极高危操作 · 务必先备份！</strong>整片/分区恢复会直接擦写外置 Flash，覆盖频道、设置、多启动槽位、小程序与 SSB 补丁。<strong>操作前请务必先完成「校准备份」和「整片备份」并妥善保存！</strong>切勿刷入其他电台的整片备份；写入过程中严禁断电、拔线或关闭网页。工具采用 4 KiB 扇区差分恢复（仅擦写有差异的扇区），自定义固件走 <code>0x073x</code> 硬件校验，原厂固件仅支持 <code>&lt; 0x1FF000</code>。',
+          full_restore_warn: '<strong>⚠ 极高危操作 · 务必先备份！</strong>恢复会直接改写外置 Flash，覆盖频道、设置、固件槽位与 SSB 补丁。<strong>操作前请务必先完成「校准备份」和「整片备份」并妥善保存！</strong>切勿刷入其他电台的整片备份；写入过程中严禁断电、拔线或关闭网页。只改写有差异的 4 KiB 扇区。小程序和图片不随整片恢复，请单独选“小程序和图片”；1.x 备份里的小程序 2.0 不能用，会改为勾选对应的 2.0 版。',
           btn_full_pick_restore: '选择整片备份 (.bin)',
-          reg_all: '整片（按文件大小，默认跳过敏感区）',
+          reg_all: '整片（不含小程序和图片，默认跳过敏感区）',
           reg_stock: '仅原厂配置与资源（含 SSB 补丁）',
-          reg_mb: '多启动固件槽位 (0x030000 / 0x102000–0x181FFF)',
-          reg_apps: '小程序区 (0x200000–0x27FFFF)',
-          reg_sstv: 'SSTV 图片区 (0x300000–0x31FFFF)',
+          reg_mb: '固件槽位 1–4 (0x102000–0x181FFF)',
+          reg_apps: '小程序和图片（逐个装回）',
+          
           full_opt_cal_warn: '<strong>⚠ 同时恢复出厂校准 (<code>0x020000–0x020FFF</code>)：</strong>高危！仅限本机备份，刷入他机校准会破坏收发功率、静噪与电池读数。',
           full_opt_devinfo_warn: '<strong>⚠ 同时恢复出厂设备信息 (<code>0x1FF000–0x1FFFFF</code>)：</strong>高危！包含本机序列号/型号等出厂信息，仅限本机备份，且需运行自定义固件（<code>0x073x</code>）才允许写入。',
           full_confirm_warn: '我完全明白整片恢复的风险，<strong>确认已完成本机校准备份与整片备份</strong>，且确认文件来自本机、所选区域无误。',
           btn_full_diff: '扫描差异（只读）',
           btn_full_restore: '开始恢复写入',
           prog_ready: '就绪', sec_console: '▾ 控制台日志', btn_copy: '复制', btn_clear: '清空',
-          no_serial: '当前浏览器不支持 Web Serial API，请使用桌面版 Chrome / Edge / Opera 打开。',
+          no_serial: '这个浏览器不能连接电台，所以按钮都是灰的（Safari、Firefox 和手机都不行）。请在电脑上用 Chrome、Edge 或 Opera 打开本页。',
           online_fw_title: '最新发布的固件',
           stock_data_hint: '原厂固件的文字字模存在外置 Flash 里。恢复原厂后如果屏幕上是一条条竖线、没有文字，就是这部分被别的固件覆盖了。这里可以检查字模和 SSB 补丁，并写回去。电台正常开机即可，原厂和自定义固件都支持。', btn_stock_data: '检查原厂显示数据',
           stock_title: '恢复原厂固件', stock_hint: '把电台刷回厂家原版固件。步骤和上面一样：电台关机，<strong>按住 PTT 开机</strong>直到屏幕出现进度条，连上 USB-C，再选语言。不会改动校准数据。', btn_stock_en: '原厂固件 英文版 v8.02.16', btn_stock_zh: '原厂固件 中文版 v8.01.49',
           online_fw_hint: '先在「校准备份」页备份校准数据。然后电台关机，<strong>按住 PTT 开机</strong>直到屏幕出现进度条，用 USB-C 线连上电脑，点<strong>「安装最新固件」</strong>：网页下载最新版本、校验后直接写入，一步完成。写完把电台关机再开机。',
           btn_online_fw: '安装最新固件', lnk_release: '发布页', adv_flash: '高级：选固件文件、检测设备、片外资源、中断续写',
           online_apps_title: '最新发布的小程序',
-          online_apps_hint: '都是在固件仓库里按 UV-K10 Pro 编译的：标「K10」的是专为 K10 写或改过的，其余源码来自上游。勾选后点「下载并安装选中的小程序」，一步直接写入电台（电台正常开机、连着 USB）。',
+          online_apps_hint: '都是在固件仓库里按 UV-K10 Pro 编译的 2.0 版：标「K10」的是专为 K10 写或改过的，其余源码来自上游。<strong>从 1.x 升级后，原来的小程序要换成 2.0 版：</strong>点「勾选电台上原有的」，再点「下载并安装选中的小程序」。1.x 小程序自己的设置不会带过来。',
           btn_pick_rec: '选推荐', btn_pick_all: '全选', btn_pick_none: '全不选', btn_online_apps: '下载并安装选中的小程序',
-          on_loading: '读取发布清单…', on_failed: '读不到发布清单', tag_k10: 'K10', tag_up: '上游', on_selected: '已选 {n} 个',
+          on_loading: '读取发布清单…', on_failed: '2.0 尚未发布，或读不到发布清单', on_none: '暂无可下载的 2.0 固件，请在下面选文件', tag_k10: 'K10', tag_up: '上游', on_selected: '已选 {n} 个',
           on_fw_btn: '安装最新固件 v{v}', on_fetching: '下载中…', on_fw_wait: '正在准备固件…',
           rescue_title: '救砖指南（黑屏 / 死机 / 无法开机）',
           rescue_badge: '强制进 Bootloader',
@@ -941,7 +978,14 @@
           plus_app_guide: '使用说明'
         },
         en: {
-          tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps (64 Slots)', tab_sstv: 'SSTV Picture', tab_cal: 'Backup & Restore',
+          btn_pic_tx: 'Add a transmit place',
+          btn_pic_rx: 'Add a receive place',
+          pic_title: 'Title, optional (31 characters)',
+          reg_blocks: 'Satellite pass and shortwave stations',
+          btn_pick_inst: 'Tick those on the radio',
+          old_hint: '<strong>From 1.x to 2.0:</strong> ① make a full backup (Backup &amp; Restore); ② flash the firmware here; ③ switch on normally, open Apps, click “Tick those on the radio” and install. Channels and settings stay.',
+          gen_label: 'Firmware version', gen_new: '2.0 (current)', gen_old: '1.3.8 (older)', gen_note: 'The whole page works for the version chosen here', gen_wrong: 'This radio runs firmware 1.x, and 2.0 is chosen here. Nothing was written. To upgrade, flash 2.0 first (Flash FW tab); to stay on 1.x,', gen_switch: 'switch to 1.3.8',
+          tab_flash: 'Flash FW', tab_mb: 'Multiboot (5 Slots)', tab_apps: 'Apps', tab_sstv: 'SSTV Picture', tab_cal: 'Backup & Restore',
           st_idle: 'Idle', st_busy: 'Working…', st_done: 'Done', st_err: 'Error',
           flash_hint: '<strong>Stage 1 · DFU Flash:</strong> Connect USB-C and <strong>hold PTT while powering on</strong> until the progress bar appears. Supports <code>f4hwn.k10.bin</code> (raw or <code>FWAT</code> release package with external assets) & stock <code>_publish.bin</code>.',
           drop_main: 'Click or drag K10 firmware (.bin)',
@@ -951,26 +995,26 @@
           adv_more: 'Soft-power rescue & Resume',
           rescue_tip: 'If bad firmware ignores the power switch: remove battery & USB for 30s → <strong>switch ON first</strong> → hold PTT → insert battery → plug USB.',
           adv_resume: 'Skip handshake & resume', adv_page: 'Start page',
-          assets_title: 'Stage 2 · External Firmware Assets (F4HWN v7.0 FW_ASSETS)',
+          assets_title: 'Stage 2 · External Firmware Assets (FW_ASSETS)',
           assets_hint: '<strong>Normal Mode:</strong> For builds with <code>ENABLE_FEAT_F4HWN_FW_ASSETS</code>, boot normally after DFU flashing and sync the <code>FWA1</code> pack to the running slot (16 KiB external zone) for live reload. Standalone <code>.assets.bin</code> is also supported.',
           assets_ready_tip: 'Matched FWA1 external asset pack extracted. Boot the radio normally after DFU and click "Sync Assets to Running Slot".',
           btn_pick_assets: 'Choose .assets.bin', btn_check_assets: 'Check Radio Assets', btn_sync_assets: 'Sync Assets to Running Slot',
-          mb_title: 'F4HWN v7.0 5-Slot Multiboot (FMB1)', btn_mb_refresh: 'Read All 5 Slots',
+          mb_title: '5-Slot Multiboot (FMB1)', btn_mb_refresh: 'Read All 5 Slots',
           mb_hint: '<strong>Normal Mode (running uv-k10-pro-firmware-custom):</strong> Slot 0 (<code>0x030000</code>) is firmware-managed backup (read-only). Slots 1–4 (<code>0x102000–0x181FFF</code>) hold user K10 firmwares (and auto-sync <code>FWAT</code> assets if present). <strong>Hold MENU at power-on</strong> to switch.',
-          apps_title: 'Overlay Apps Manager (64 Slots)', btn_apps_scan: 'Scan 64 Slots',
-          apps_hint: '<strong>Normal Mode:</strong> External flash <code>0x200000–0x27FFFF</code> (upper half of the 4 MB part) holds 64 × 8 KiB app slots (firmware 1.2.0 and later; earlier firmware: 46 slots from 0x1A2000). Use <code>.app</code> files built with <code>APP_TARGET=k10 ./compile-app.sh All</code>. Drag multiple files to batch install; same-name apps update in place and <strong>preserve local config</strong>.',
+          apps_title: 'Apps on the radio', btn_apps_scan: 'Read the radio',
+          apps_hint: '<strong>Radio switched on normally, on USB.</strong> Needs firmware 2.0. Apps and SSTV pictures share 1,712 KB, 96 at most; an app of the same name is updated in place and <strong>keeps its own settings</strong>. You can also drop <code>.app</code> files you built (<code>APP_TARGET=k10</code>, 2.0); those of 1.x do not work.',
           app_drop_main: 'Click or drag one or more .app files to install / update',
-          app_drop_sub: 'e.g. APRSRX.app, APRSTX.app, Beacon.app, BroadcastFM.app, KISSTNC.app, SWRadio.app',
+          app_drop_sub: 'e.g. APRS.app, Sat.app, SWRadio.app, SSTV.app',
           lbl_app_queue: 'Install Queue', btn_apps_install: 'Batch Install / Update', btn_clear_queue: 'Clear Queue', btn_switch_port: 'Change Port', btn_apps_del_sel: 'Remove selected', btn_apps_del_all: 'Remove all',
-          th_name: 'Name', th_ver: 'Version', th_size: 'Code / Assets', th_shortcut: 'Shortcut / Flags', th_actions: 'Actions',
-          apps_empty_hint: 'Click "Scan 64 Slots" to read installed apps from the radio',
-          sstv_title: 'SSTV Colour Picture (SSTV · 0x300000)', btn_sstv_check: 'Check Radio Picture',
-          sstv_hint: '<strong>Normal Mode (firmware 1.2.0+):</strong> The <code>SSTV</code> app transmits 320×240 colour pictures in all 14 modes (Robot, Martin, Scottie, PD) from external flash <code>0x300000–0x31C20F</code> (115,216 B: <code>SPIC</code> header + BT.601 YCbCr 4:2:0). Choose any local image to convert and upload; if absent or cleared, SSTV falls back to the boot logo.',
+          th_name: 'Name', th_ver: 'Version', th_size: 'Space', th_shortcut: 'Shortcut / Flags', th_actions: 'Actions',
+          apps_empty_hint: 'Click “Read the radio” to list its apps',
+          sstv_title: 'SSTV pictures', btn_sstv_check: 'Read the radio',
+          sstv_hint: '<strong>Radio switched on normally, on USB.</strong> Needs firmware 2.0 and the <code>SSTV</code> app. Each place holds one picture and takes 128 KB: you write the “transmit” ones here and pick one in the SSTV app; the radio saves what it receives in the “receive” ones, the oldest first. Pictures are converted on your computer, nothing is uploaded.',
           sstv_drop_main: 'Click or drag an image (JPG / PNG / WebP / BMP)',
           sstv_drop_sub: 'Converted locally to 320×240 YCbCr 4:2:0 (~112.5 KiB); nothing leaves your browser',
           sstv_fit_cover: 'Crop to fill 4:3', sstv_fit_contain: 'Fit inside (letterbox)',
           lbl_sstv_src: 'Source size', lbl_sstv_out: 'Encoded output',
-          btn_sstv_upload: 'Upload to Radio (0x300000)', btn_sstv_clear: 'Clear Radio Picture',
+          
           cal_title: 'Factory Calibration Backup & Restore (0x020000 · 4 KiB)',
           cal_hint: '<strong>Normal Mode (Stock & Custom FW):</strong> Read-only backup of the 4 KiB factory calibration sector at <code>0x020000–0x020FFF</code>. <strong>Always back up and save before flashing or restoring!</strong>',
           btn_cal_read: 'Read Calibration', btn_cal_save: 'Download (.bin)',
@@ -981,31 +1025,31 @@
           cal_confirm_warn: 'I understand this overwrites factory calibration (<code>0x020000–0x020FFF</code>), <strong>confirm I already have a backup</strong>, and verified this file is from this radio.',
           btn_cal_restore: 'Write Calibration to Radio (0x020000)',
           full_title: 'Full Flash Backup & Restore (4 MB)', btn_full_read: 'Full backup', btn_full_save: 'Download (.bin)',
-          full_hint: 'Normal mode: read-only backup of the whole external flash <code>0x000000–0x3FFFFF</code> (4 MB), about 30 minutes. Reading above 2 MB needs firmware 1.2.0 or later; earlier firmware stops at <code>0x1FF000</code> and the part read so far is still saved. <strong>Always back up before restoring!</strong>',
+          full_hint: 'Normal mode: read-only backup of the whole external flash <code>0x000000–0x3FFFFF</code> (4 MB), about 30 minutes. Make one before you upgrade from 1.x. <strong>Always back up before restoring!</strong>',
           full_restore_summary: 'Full / Region Restore (High-Risk Advanced)',
-          full_restore_warn: '<strong>⚠ HIGH RISK · BACK UP FIRST!</strong> Restoring external flash overwrites channels, settings, multiboot slots, apps, and the SSB patch. <strong>Complete both Calibration Backup and Full Backup before proceeding!</strong> Never flash another radio’s dump, and never unplug USB, power off, or close this tab while writing. Uses 4 KiB differential restore via custom FW <code>0x073x</code> (stock FW is limited to <code>&lt; 0x1FF000</code>).',
+          full_restore_warn: '<strong>⚠ HIGH RISK · BACK UP FIRST!</strong> Restoring rewrites the external flash: channels, settings, firmware slots and the SSB patch. <strong>Complete both Calibration Backup and Full Backup before proceeding!</strong> Never flash another radio’s dump, and never unplug USB, power off, or close this tab while writing. Only 4 KiB sectors that differ are written. Apps and pictures are not part of the whole-image restore: choose “Apps and pictures”. The apps in a 1.x backup do not run on 2.0; the matching 2.0 apps are ticked instead.',
           btn_full_pick_restore: 'Choose Full Backup (.bin)',
-          reg_all: 'Whole image (skips sensitive sectors by default)',
+          reg_all: 'Whole image (without apps and pictures; skips sensitive sectors by default)',
           reg_stock: 'Stock config & assets only (incl. SSB patch)',
-          reg_mb: 'Multiboot slots (0x030000 / 0x102000–0x181FFF)',
-          reg_apps: 'Overlay Apps (0x200000–0x27FFFF)',
-          reg_sstv: 'SSTV Picture (0x300000–0x31FFFF)',
+          reg_mb: 'Firmware slots 1–4 (0x102000–0x181FFF)',
+          reg_apps: 'Apps and pictures (installed one by one)',
+          
           full_opt_cal_warn: '<strong>⚠ Also restore factory calibration (<code>0x020000–0x020FFF</code>):</strong> Danger! Only for a backup from this exact radio; another radio’s calibration will break RF/battery accuracy.',
           full_opt_devinfo_warn: '<strong>⚠ Also restore factory device info (<code>0x1FF000–0x1FFFFF</code>):</strong> Danger! Contains factory serial/model data; only for this radio’s backup, and requires custom firmware (<code>0x073x</code>).',
           full_confirm_warn: 'I understand the risks of full-chip restore, <strong>confirm I have backed up this radio’s calibration and full flash</strong>, and verified the image and selected regions.',
           btn_full_diff: 'Scan Diff (Read-only)',
           btn_full_restore: 'Start Restore Write',
           prog_ready: 'Ready', sec_console: '▾ Console Log', btn_copy: 'Copy', btn_clear: 'Clear',
-          no_serial: 'Web Serial API is not supported here. Please use desktop Chrome, Edge, or Opera.',
+          no_serial: 'This browser cannot connect to the radio, so the buttons stay grey (Safari, Firefox and phones cannot). Open this page in Chrome, Edge or Opera on a computer.',
           online_fw_title: 'Latest released firmware',
           stock_data_hint: 'The stock firmware keeps its letters in the external flash. If its screen shows vertical bars instead of text, another firmware has written over them. This checks them and the SSB patch, and puts them back. It works with the radio switched on normally, on stock and custom firmware.', btn_stock_data: 'Check stock screen data',
           stock_title: 'Restore stock firmware', stock_hint: 'Puts the radio back on the manufacturer\'s firmware. Same steps as above: switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect USB-C, then choose the language. The calibration is not touched.', btn_stock_en: 'Stock firmware, English v8.02.16', btn_stock_zh: 'Stock firmware, Chinese v8.01.49',
           online_fw_hint: 'Back up the calibration first (Calibration tab). Then switch the radio off, <strong>hold PTT while switching it on</strong> until a progress bar appears, connect it over USB-C and click <strong>Install latest firmware</strong>: the page downloads the latest build, checks it and writes it in one go. Switch the radio off and on when it is done.',
           btn_online_fw: 'Install latest firmware', lnk_release: 'Releases', adv_flash: 'Advanced: firmware file, probe, assets, resume',
           online_apps_title: 'Latest released apps',
-          online_apps_hint: 'All built for the UV-K10 Pro in the firmware repository: “K10” marks apps written or changed for the K10, the others are upstream sources. Tick and click “Download & install selected” to download, verify and write straight to the radio in one step (radio switched on normally, on USB).',
+          online_apps_hint: 'The 2.0 builds from the firmware repository: “K10” marks apps written or changed for the K10, the others are upstream sources. <strong>After an upgrade from 1.x the apps must be replaced by their 2.0 builds:</strong> click “Tick those on the radio”, then “Download & install selected”. The settings of 1.x apps are not carried over.',
           btn_pick_rec: 'Recommended', btn_pick_all: 'All', btn_pick_none: 'None', btn_online_apps: 'Download & install selected',
-          on_loading: 'Reading the release list…', on_failed: 'Release list not available', tag_k10: 'K10', tag_up: 'upstream', on_selected: '{n} selected',
+          on_loading: 'Reading the release list…', on_failed: '2.0 not released yet, or no release list', on_none: 'No 2.0 firmware to download yet: choose a file below', tag_k10: 'K10', tag_up: 'upstream', on_selected: '{n} selected',
           on_fw_btn: 'Install latest firmware v{v}', on_fetching: 'Downloading…', on_fw_wait: 'Preparing the firmware…',
           rescue_title: 'Unbrick & Rescue Guide (Black Screen / Frozen)',
           rescue_badge: 'Force Bootloader',
@@ -1028,7 +1072,6 @@
       let lang = 'en';
       const L = (zh, en) => lang === 'en' ? en : zh;
       /* attributes for generated elements: text follows the page language (applyLang) */
-      const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       const dl = (zh, en) => `data-zh="${esc(zh)}" data-en="${esc(en)}">${esc(L(zh, en))}`;
 
       function applyLang() {
@@ -1039,10 +1082,12 @@
           if (k.endsWith('_hint') || k.endsWith('_warn') || k.startsWith('rescue_')) el.innerHTML = d[k];
           else el.textContent = d[k];
         });
+        document.querySelectorAll('[data-ph]').forEach(el => { el.placeholder = d[el.dataset.ph] || ''; });
         document.querySelectorAll('[data-zh]').forEach(el => { el.textContent = el.getAttribute(lang === 'en' ? 'data-en' : 'data-zh'); });
         if (!('serial' in navigator)) els.browserBanner.textContent = d.no_serial;
         if (typeof renderAppsTable === 'function' && typeof appSlotsState !== 'undefined') renderAppsTable();
         if (typeof renderOnline === 'function') renderOnline();
+        renderPics();
         if (typeof renderFlashCount === 'function') renderFlashCount();
       }
 
@@ -1285,8 +1330,13 @@
         return { img, fmt, sp, rv, pages, name: file.name, defaultName, assetPack };
       }
 
+      const sectorsOf = n => Math.ceil(n / PAGE_BYTES);
+      /* pages past the header page: code, assets that do not fit the header page, record log */
+      const appSectors = (code, assets, flags) => sectorsOf(code) + sectorsOf(Math.max(0, assets - APP_ASSET_MAX)) + ((flags >> 4) & 0x0F);
+
       function parseAppFile(file, buf) {
         if (buf.length < 64) throw new Error(L(`${file.name}: 文件小于 64 B`, `${file.name}: file smaller than 64 B`));
+        if (buf[0] === 0x50 && buf[1] === 0x4B) throw new Error(L(`${file.name}: 这是压缩包，请先解压，再选里面的 .app`, `${file.name}: a zip archive; unpack it and choose the .app files`));
         if (u32LE(buf, 0) !== APP_MAGIC) throw new Error(L(`${file.name}: Magic 非 FAP1`, `${file.name}: magic is not FAP1`));
         const hdrVer = u16LE(buf, 4);
         const abiMajor = buf[6], apiMin = buf[7];
@@ -1295,9 +1345,11 @@
         const name = cstr(buf, 20, 16), version = cstr(buf, 36, 16);
         const linkVma = u32LE(buf, 52), reqCaps = u32LE(buf, 56);
         const assetSize = u16LE(buf, 60), assetCrc = u16LE(buf, 62);
-        if (hdrVer !== 1) throw new Error(L(`${file.name}: 不支持的头版本 ${hdrVer}`, `${file.name}: unsupported header version ${hdrVer}`));
-        if (codeSize === 0 || codeSize > APP_OVERLAY_MAX) throw new Error(L(`${file.name}: 代码大小越界 (${codeSize} B)`, `${file.name}: code size out of range (${codeSize} B)`));
-        if (assetSize > APP_ASSET_MAX) throw new Error(L(`${file.name}: 资源大小越界 (${assetSize} B)`, `${file.name}: asset size out of range (${assetSize} B)`));
+        if (hdrVer === 1) throw new Error(L(`${file.name}: 这是 1.x 固件的小程序，2.0 不能用`, `${file.name}: this app is for firmware 1.x, not 2.0`));
+        if (hdrVer !== APP_HDR_VERSION) throw new Error(L(`${file.name}: 不支持的头版本 ${hdrVer}`, `${file.name}: unsupported header version ${hdrVer}`));
+        if (flags & APP_FLAG_PICTURE) throw new Error(L(`${file.name}: 这是图片，不是小程序`, `${file.name}: a picture, not an app`));
+        if (codeSize === 0 || (codeSize > APP_OVERLAY_MAX && !(flags & APP_FLAG_PAGED))) throw new Error(L(`${file.name}: 代码大小越界 (${codeSize} B)`, `${file.name}: code size out of range (${codeSize} B)`));
+        if (appSectors(codeSize, assetSize, flags) > APP_MAP_MAX) throw new Error(L(`${file.name}: 小程序太大`, `${file.name}: app too large`));
         if (64 + codeSize + assetSize !== buf.length) {
           throw new Error(L(`${file.name}: 文件长度与头声明不符 (${buf.length} != ${64 + codeSize + assetSize})`, `${file.name}: file length does not match header (${buf.length} != ${64 + codeSize + assetSize})`));
         }
@@ -1335,7 +1387,7 @@
         sstvDropzone: $('sstvDropzone'), sstvFileInput: $('sstvFileInput'),
         sstvPreviewWrap: $('sstvPreviewWrap'), sstvCanvas: $('sstvCanvas'),
         sstvMetaFile: $('sstvMetaFile'), sstvMetaSrc: $('sstvMetaSrc'), sstvMetaCrc: $('sstvMetaCrc'),
-        btnSstvUpload: $('btnSstvUpload'), btnSstvClear: $('btnSstvClear'),
+        
         btnCalRead: $('btnCalRead'), btnCalSave: $('btnCalSave'), calInfo: $('calInfo'),
         calFw: $('calFw'), calBat: $('calBat'), calHash: $('calHash'),
         progressLabel: $('progressLabel'), progressPct: $('progressPct'), progressFill: $('progressFill'),
@@ -1347,6 +1399,7 @@
       let mbParsed = [null, null, null, null, null];
       let appQueue = [];
       let appSlotsState = new Array(APP_SLOT_COUNT).fill(null);
+      let picBoxes = [];
       const selectedAppSlots = new Set();
       let sstvSourceImg = null;
       let sstvEncoded = null;
@@ -1357,7 +1410,7 @@
       let fullRestoreMeta = null;
       let busy = false;
       const MANIFEST_URL = new URLSearchParams(location.search).get('manifest') ||
-        'https://f0c.github.io/uv-k10-pro-firmware-custom/manifest.json';
+        'https://f0c.github.io/uv-k10-pro-firmware-custom/manifest-v2.json';
       let manifest = null, manifestBase = null, manifestErr = null;
       let onlineFwFile = null, onlineFwPromise = null;
       const onlinePicked = new Set();
@@ -1475,10 +1528,11 @@
         if (manifest) {
           $('btnOnlineFw').disabled = busy || !onlineFwFile || !('serial' in navigator);
           $('btnOnlineApps').disabled = !ok || busy || onlinePicked.size === 0;
+          $('btnPickInstalled').disabled = !ok || busy;
         }
         els.btnAppsInstall.disabled = !ok || busy || appQueue.length === 0;
         els.btnAppsClearQueue.disabled = busy || appQueue.length === 0;
-        const installedCnt = appSlotsState.filter(Boolean).length;
+        const installedCnt = appSlotsState.filter(a => a && !a.picture).length;
         if (els.chkAppsAll) els.chkAppsAll.disabled = busy || installedCnt === 0;
         if (els.btnAppsDelSelected) {
           els.btnAppsDelSelected.disabled = !ok || busy || selectedAppSlots.size === 0;
@@ -1493,8 +1547,7 @@
         }
         els.btnSstvCheck.disabled = !ok || busy;
         els.btnSstvAbort.disabled = !busy;
-        els.btnSstvUpload.disabled = !ok || busy || !sstvEncoded;
-        els.btnSstvClear.disabled = !ok || busy;
+        $('btnPicAddTx').disabled = $('btnPicAddRx').disabled = !ok || busy;
         els.btnCalRead.disabled = !ok || busy;
         els.btnCalSave.disabled = busy || !calBytes;
         $('btnCalAbort').disabled = !busy;
@@ -1633,7 +1686,15 @@
         const r = await sendAndWait(io, p, 'k5', ID_K5_HREP, 3000);
         const ver = cstr(r, 0, 16);
         log(L(`已连接固件：${ver || 'F4HWN K10'}`, `Connected firmware: ${ver || 'F4HWN K10'}`), 'ok');
-        return { ts, ver };
+        return { ts, ver, v2: r.length >= 20 && r[18] === 0 && (r[19] & 1) === 1 };
+      }
+
+      /* the pool commands: only with firmware 2.0. On 1.x they would write over its fixed slots */
+      async function poolHandshake(io) {
+        const h = await k5Handshake(io);
+        offerOther(!h.v2);
+        if (!h.v2) throw new Error(L('电台现在是 1.x 固件，不是 2.0：没有写入', 'This radio runs firmware 1.x, not 2.0: nothing written'));
+        return h;
       }
 
       async function runDfu(doFlash) {
@@ -2039,18 +2100,19 @@
 
       function syncAppsSelectAll() {
         if (!els.chkAppsAll) return;
-        const installedCount = appSlotsState.filter(Boolean).length;
+        const installedCount = appSlotsState.filter(a => a && !a.picture).length;
         els.chkAppsAll.disabled = busy || installedCount === 0;
         els.chkAppsAll.checked = installedCount > 0 && selectedAppSlots.size === installedCount;
         els.chkAppsAll.indeterminate = selectedAppSlots.size > 0 && selectedAppSlots.size < installedCount;
       }
 
+      const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
       function renderAppsTable() {
         for (const s of Array.from(selectedAppSlots)) {
           if (!appSlotsState[s]) selectedAppSlots.delete(s);
         }
-        const installed = appSlotsState.filter(Boolean);
-        els.appsStats.textContent = L(`已装 ${installed.length} / ${APP_SLOT_COUNT} 槽`, `${installed.length} / ${APP_SLOT_COUNT} slots used`);
+        const installed = appSlotsState.filter(a => a && !a.picture);
+        els.appsStats.textContent = appSlotsState.some(Boolean) ? L(`已装 ${installed.length} 个 · 已用 ${showPool()}`, `${installed.length} installed · ${showPool()} used`) : '';
         syncAppsSelectAll();
         if (installed.length === 0) {
           els.appsTableBody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">' + L('暂无已安装小程序（或尚未扫描）', 'No apps installed (or not scanned yet)') + '</td></tr>';
@@ -2060,7 +2122,7 @@
         els.appsTableBody.innerHTML = '';
         for (let s = 0; s < APP_SLOT_COUNT; s++) {
           const a = appSlotsState[s];
-          if (!a) continue;
+          if (!a || a.picture) continue;
           const tr = document.createElement('tr');
           const sc = SHORTCUT_NAMES[a.shortcut] || `SC#${a.shortcut}`;
           const fl = [];
@@ -2070,9 +2132,9 @@
           tr.innerHTML = `
             <td><input type="checkbox" data-app-sel="${s}" ${selectedAppSlots.has(s) ? 'checked' : ''} /></td>
             <td class="mono">${s}</td>
-            <td><strong>${a.name}</strong></td>
-            <td class="mono">${a.version}</td>
-            <td class="mono">${a.codeSize} B / ${a.assetSize} B</td>
+            <td><strong>${esc(a.name)}</strong></td>
+            <td class="mono">${esc(a.version)}</td>
+            <td class="mono">${a.pages ? (1 + a.pages.length) * 4 + ' KB' : L('页表已坏', 'map damaged')}</td>
             <td class="mono">${sc}${fl.length ? ' · ' + fl.join(',') : ''}</td>
             <td>
               <div style="display:flex;gap:5px;">
@@ -2105,234 +2167,326 @@
         updateButtons();
       }
 
-      async function scanAllAppSlots(io, progBase = 0, progSpan = 100) {
+      // ---- the app pool, one command each (App/app/uart.c 0x073x, install_app.py) ----
+      function apPacket(id, head, data) {
+        const p = new Uint8Array(4 + head.length + (data ? data.length : 0));
+        const dv = new DataView(p.buffer);
+        dv.setUint16(0, id, true); dv.setUint16(2, p.length - 4, true);
+        p.set(head, 4);
+        if (data) p.set(data, 4 + head.length);
+        return p;
+      }
+      const u32Bytes = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+      const checkAbort = () => { if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user')); };
+      function apCheck(st, what) { if (st !== 0) throw new Error(`${what}: ${APP_ERR[st] || st}`); }
+
+      async function apErase(io, ts, slot, flags) {
+        checkAbort();
+        const r = await sendAndWait(io, apPacket(ID_AP_ERASE, [slot, flags, ...u32Bytes(ts)]), 'k5', ID_AP_EREP, 30000);
+        apCheck(r[1], L(`槽位 ${slot} 擦除失败`, `Slot ${slot} erase failed`));
+      }
+      async function apWrite(io, ts, slot, base, data, onStep) {
+        for (let off = 0; off < data.length; off += CHUNK_SIZE) {
+          checkAbort();
+          const chunk = data.subarray(off, Math.min(off + CHUNK_SIZE, data.length));
+          const pkt = apPacket(ID_AP_WRITE, [slot, 0, ...u32Bytes(base + off), chunk.length & 255, chunk.length >> 8, ...u32Bytes(ts)], chunk);
+          for (let t = 0; ; t++) {
+            let r;
+            try { r = await sendAndWait(io, pkt, 'k5', ID_AP_WREP, 1500); }
+            catch (e) { if (t >= 4 || abortReq || io.session.closed) throw e; continue; }   // same bytes again: harmless
+            apCheck(r[1], L(`槽位 ${slot} 写入失败`, `Slot ${slot} write failed`));
+            break;
+          }
+          if (onStep) onStep(chunk.length);
+        }
+      }
+      async function apRead(io, ts, slot, base, total, onStep) {
+        const out = new Uint8Array(total);
+        for (let off = 0; off < total; off += CHUNK_SIZE) {
+          checkAbort();
+          const n = Math.min(CHUNK_SIZE, total - off);
+          const pkt = apPacket(ID_AP_READ, [slot, 0, ...u32Bytes(base + off), n & 255, n >> 8, ...u32Bytes(ts)]);
+          for (let t = 0; ; t++) {
+            let r;
+            try { r = await sendAndWait(io, pkt, 'k5', ID_AP_RREP, 3000); }
+            catch (e) { if (t >= 2 || abortReq || io.session.closed) throw e; continue; }
+            apCheck(r[1], L(`读取槽位 ${slot} 失败`, `Reading slot ${slot} failed`));
+            if (r[0] !== slot || u16LE(r, 2) !== n || u32LE(r, 4) !== base + off) {      // slot, status, size, offset, data
+              if (t >= 2) throw new Error(L('电台回应错位', 'Replies out of step')); continue; }
+            out.set(r.subarray(8, 8 + n), off);
+            break;
+          }
+          if (onStep) onStep(n);
+        }
+        return out;
+      }
+
+      /* page map: CRC-32 (low 16 bits) over count, 0, pages; count; 0; pages */
+      function makeMap(pages) {
+        const m = new Uint8Array(4 + 2 * pages.length), dv = new DataView(m.buffer);
+        m[2] = pages.length;
+        pages.forEach((p, i) => dv.setUint16(4 + 2 * i, p, true));
+        dv.setUint16(0, crc32_ieee(m.subarray(2)) & 0xFFFF, true);
+        return m;
+      }
+      function parseMap(raw) {
+        const n = raw[2];
+        if (n > APP_MAP_MAX || (crc32_ieee(raw.subarray(2, 4 + 2 * n)) & 0xFFFF) !== u16LE(raw, 0)) return null;
+        const pages = Array.from({ length: n }, (_, i) => u16LE(raw, 4 + 2 * i));
+        return pages.every(p => p < POOL_PAGES) ? pages : null;
+      }
+      const isPoolHeader = h => u32LE(h, 0) === APP_MAGIC && u16LE(h, 4) === APP_HDR_VERSION;
+      function describeHeader(h, slot, pages) {
+        const flags = u16LE(h, 18);
+        return {
+          slot, name: cstr(h, 20, 16), version: cstr(h, 36, 16), pages, picture: !!(flags & APP_FLAG_PICTURE), receive: u16LE(h, 16) === 1,
+          abiMajor: h[6], apiMin: h[7], codeSize: u32LE(h, 8), codeCrc: u32LE(h, 12), flags, shortcut: (flags >> 8) & 0x0F,
+          linkVma: u32LE(h, 52), reqCaps: u32LE(h, 56), assetSize: u16LE(h, 60)
+        };
+      }
+      const takenPages = slots => {
+        const t = new Set();
+        slots.forEach(a => { if (a) { t.add(a.slot); (a.pages || []).forEach(p => t.add(p)); } });
+        return t;
+      };
+      /* the slot and the pages for something that needs `count` pages past its header (install_app.py):
+       * the pages past the slots first, then the free header pages from the last one down */
+      function planPages(slots, name, count, fromTop) {
+        const old = slots.find(a => a && a.name === name) || null;
+        const taken = takenPages(slots);
+        let slot = old ? old.slot : -1;
+        if (old) [old.slot, ...(old.pages || [])].forEach(p => taken.delete(p));
+        for (let i = 0; slot < 0 && i < APP_SLOT_COUNT; i++) {
+          const s = fromTop ? APP_SLOT_COUNT - 1 - i : i;
+          if (!taken.has(s)) slot = s;
+        }
+        if (slot < 0) throw new Error(L(`没有空位：已经装满 ${APP_SLOT_COUNT} 个`, `No room: all ${APP_SLOT_COUNT} slots are used`));
+        taken.add(slot);
+        const pages = [];
+        for (let i = 0; i < POOL_PAGES && pages.length < count; i++) {
+          const p = i < POOL_PAGES - APP_SLOT_COUNT ? APP_SLOT_COUNT + i : POOL_PAGES - 1 - i;
+          if (!taken.has(p)) pages.push(p);
+        }
+        if (pages.length < count) throw new Error(L(`${name} 需要 ${(count + 1) * 4} KB，只剩 ${(pages.length + 1) * 4} KB。请先删掉一些小程序或图片`,
+          `${name} needs ${(count + 1) * 4} KB, ${(pages.length + 1) * 4} KB left. Remove some apps or pictures first`));
+        return { slot, pages, old };
+      }
+
+      /* put an app (or a picture container) in the pool; the header goes last, so half an install never starts.
+       * app: { name, header, code, assets, flags }. slots is kept up to date. */
+      async function poolInstall(io, ts, slots, app, onProg) {
+        const nCode = sectorsOf(app.code.length);
+        const { slot, pages, old } = planPages(slots, app.name, appSectors(app.code.length, app.assets.length, app.flags), !!(app.flags & APP_FLAG_PICTURE));
+        const parts = [[APP_CODE_OFFSET, app.code], [APP_ASSET_OFFSET, app.assets.subarray(0, APP_ASSET_MAX)],
+                       [(1 + nCode) * PAGE_BYTES, app.assets.subarray(APP_ASSET_MAX)]].filter(p => p[1].length);
+        const total = 2 * (app.code.length + app.assets.length) || 1;
+        let done = 0;
+        const step = n => { done += n; if (onProg) onProg(done / total); };
+        slots[slot] = null;
+        await apErase(io, ts, slot, ERASE_KEEP);                 // the app's own settings stay
+        await apWrite(io, ts, slot, APP_MAP_OFFSET, makeMap(pages));
+        await apErase(io, ts, slot, ERASE_PAGES);
+        for (const [base, d] of parts) await apWrite(io, ts, slot, base, d, step);
+        for (const [base, d] of parts) {
+          const back = await apRead(io, ts, slot, base, d.length, step);
+          if (!back.every((b, i) => b === d[i])) throw new Error(L(`${app.name} 读回来和写入的不同，请重装`, `${app.name} does not read back as written; install it again`));
+        }
+        await apWrite(io, ts, slot, 0, app.header);
+        slots[slot] = describeHeader(app.header, slot, pages);
+        if (slots[slot].picture) return { slot, status: 0, update: !!old };      // not an app: the radio would refuse to start it
+        const vr = await sendAndWait(io, apPacket(ID_AP_VALID, [slot, 0]), 'k5', ID_AP_VREP, 20000);
+        return { slot, status: vr[1], update: !!old };
+      }
+
+      function showPool() {
+        const n = takenPages(appSlotsState).size;
+        return L(`${n} / ${POOL_PAGES} 页（剩 ${(POOL_PAGES - n) * 4} KB）`, `${n} / ${POOL_PAGES} pages (${(POOL_PAGES - n) * 4} KB free)`);
+      }
+
+      async function scanAllAppSlots(io, ts, progBase = 0, progSpan = 100) {
         const res = new Array(APP_SLOT_COUNT).fill(null);
         for (let s = 0; s < APP_SLOT_COUNT; s++) {
-          if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
-          const p = new Uint8Array(6);
-          const dv = new DataView(p.buffer);
-          dv.setUint16(0, ID_AP_INFO, true); dv.setUint16(2, 2, true);
-          p[4] = s; p[5] = 0;
-          const r = await sendAndWait(io, p, 'k5', ID_AP_IREP, 2000);
-          if (r[1] === 0 && r.length >= 66) {
-            const h = r.subarray(2, 66);
-            res[s] = {
-              slot: s, name: cstr(h, 20, 16), version: cstr(h, 36, 16),
-              abiMajor: h[6], apiMin: h[7], codeSize: u32LE(h, 8), codeCrc: u32LE(h, 12),
-              flags: u16LE(h, 18), shortcut: (u16LE(h, 18) >> 8) & 0x0F,
-              linkVma: u32LE(h, 52), reqCaps: u32LE(h, 56), assetSize: u16LE(h, 60)
-            };
-          }
-          setProgress(progBase + ((s + 1) / APP_SLOT_COUNT) * progSpan, L(`扫描小程序槽位 ${s + 1} / ${APP_SLOT_COUNT}`, `Scanning app slot ${s + 1} / ${APP_SLOT_COUNT}`));
+          checkAbort();
+          const r = await sendAndWait(io, apPacket(ID_AP_INFO, [s, 0]), 'k5', ID_AP_IREP, 2000);
+          const h = r.subarray(2, 66);
+          if (h.length === 64 && isPoolHeader(h)) res[s] = describeHeader(h, s, parseMap(await apRead(io, ts, s, APP_MAP_OFFSET, 4 + 2 * APP_MAP_MAX)));
+          setProgress(progBase + ((s + 1) / APP_SLOT_COUNT) * progSpan, L(`读取已装的小程序 ${s + 1} / ${APP_SLOT_COUNT}`, `Reading the installed apps ${s + 1} / ${APP_SLOT_COUNT}`));
         }
         appSlotsState = res;
         renderAppsTable();
         return res;
       }
 
-      async function runAppsScan() {
+      /* one session with the radio: port, handshake, progress, errors */
+      async function radioJob(work, { plain = false } = {}) {
         if (busy) return;
         busy = true; abortReq = false; updateButtons();
         setStatus('busy', I18N[lang].st_busy);
         setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
         try {
-          const io = await openSerial(true);
-          await k5Handshake(io);
-          const slots = await scanAllAppSlots(io, 5, 95);
-          const cnt = slots.filter(Boolean).length;
-          setProgress(100, L(`扫描完成 · 已安装 ${cnt} / ${APP_SLOT_COUNT} 个小程序`, `Scan done · ${cnt} / ${APP_SLOT_COUNT} apps installed`), 'ok');
+          const io = await openSerial(!plain);
+          const msg = await work(io);
+          setProgress(100, msg, 'ok');
           setStatus('ok', I18N[lang].st_done);
-          log(L(`小程序槽位扫描完成：共发现 ${cnt} 个已安装应用。`, `App slots scanned: ${cnt} apps installed.`), 'ok');
-        } catch (e) {
-          handleSessionError(e);
-        } finally {
-          await closeSerial();
-          busy = false; abortReq = false; updateButtons();
-        }
-      }
-
-      async function installAppList(io, ts, slots, list, progBase, progSpan) {
-        const span = progSpan / list.length;
-        for (let i = 0; i < list.length; i++) {
-          const app = list[i];
-          let target = slots.findIndex(x => x && x.name === app.name);
-          const isUpdate = (target >= 0);
-          if (target < 0) target = slots.findIndex(x => !x);
-          if (target < 0) throw new Error(L(`没有空闲小程序槽位（已满 ${APP_SLOT_COUNT} 个）`, `No free app slot (all ${APP_SLOT_COUNT} used)`));
-
-          const baseP = progBase + i * span;
-          log(`[${L('App 槽', 'App slot')} ${target}] ${isUpdate ? L('更新(保留配置)', 'updating (settings kept)') : L('安装', 'installing')} ${app.name} ${app.version} (${app.codeSize}B code, ${app.assetSize}B assets)…`, 'info');
-
-          const ep = new Uint8Array(10);
-          const edv = new DataView(ep.buffer);
-          edv.setUint16(0, ID_AP_ERASE, true); edv.setUint16(2, 6, true);
-          ep[4] = target; ep[5] = isUpdate ? 0 : 1; edv.setUint32(6, ts, true);
-          const er = await sendAndWait(io, ep, 'k5', ID_AP_EREP, 5000);
-          if (er[1] !== 0) throw new Error(L(`槽位 ${target} 擦除失败: `, `Slot ${target} erase failed: `) + (APP_ERR[er[1]] || er[1]));
-
-          const writeBlock = async (baseOff, data) => {
-            for (let off = 0; off < data.length; off += CHUNK_SIZE) {
-              if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
-              const chunk = data.subarray(off, Math.min(off + CHUNK_SIZE, data.length));
-              const wp = new Uint8Array(16 + chunk.length);
-              const wdv = new DataView(wp.buffer);
-              wdv.setUint16(0, ID_AP_WRITE, true); wdv.setUint16(2, 12 + chunk.length, true);
-              wp[4] = target; wp[5] = 0; wdv.setUint32(6, baseOff + off, true);
-              wdv.setUint16(10, chunk.length, true); wdv.setUint32(12, ts, true);
-              wp.set(chunk, 16);
-              const wr = await sendAndWait(io, wp, 'k5', ID_AP_WREP, 4000);
-              if (wr[1] !== 0) throw new Error(L(`槽位 ${target} 写入失败: `, `Slot ${target} write failed: `) + (APP_ERR[wr[1]] || wr[1]));
-            }
-          };
-
-          setProgress(baseP + span * 0.2, L(`写入 ${app.name} 代码…`, `Writing ${app.name} code…`));
-          await writeBlock(APP_CODE_OFFSET, app.code);
-
-          if (app.assetSize > 0) {
-            setProgress(baseP + span * 0.65, L(`写入 ${app.name} 资源…`, `Writing ${app.name} assets…`));
-            await writeBlock(APP_ASSET_OFFSET, app.assets);
-          }
-
-          setProgress(baseP + span * 0.85, L(`提交 ${app.name} 头信息…`, `Committing ${app.name}…`));
-          await writeBlock(0, app.header);
-
-          const vp = new Uint8Array(6);
-          const vdv = new DataView(vp.buffer);
-          vdv.setUint16(0, ID_AP_VALID, true); vdv.setUint16(2, 2, true);
-          vp[4] = target; vp[5] = 0;
-          const vr = await sendAndWait(io, vp, 'k5', ID_AP_VREP, 4000);
-          if (vr[1] !== 0) {
-            log(L(`[App 槽 ${target}] ${app.name} 校验警告：${APP_ERR[vr[1]] || vr[1]}（可能非 K10 构建或能力不匹配）`, `[App slot ${target}] ${app.name} check warning: ${APP_ERR[vr[1]] || vr[1]} (maybe not a K10 build, or a capability is missing)`), 'warn');
-          } else {
-            log(L(`[App 槽 ${target}] ${app.name} ${app.version} 安装成功！`, `[App slot ${target}] ${app.name} ${app.version} installed.`), 'ok');
-          }
-          slots[target] = {
-            slot: target, name: app.name, version: app.version,
-            codeSize: app.codeSize, assetSize: app.assetSize,
-            flags: app.flags, shortcut: app.shortcut
-          };
-        }
-        appSlotsState = slots;
-        renderAppsTable();
-      }
-
-      async function runAppsBatchInstall() {
-        if (busy || appQueue.length === 0) return;
-        busy = true; abortReq = false; updateButtons();
-        setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
-        try {
-          const io = await openSerial(true);
-          const { ts } = await k5Handshake(io);
-          const slots = await scanAllAppSlots(io, 2, 18);
-          await installAppList(io, ts, slots, appQueue, 20, 80);
-          appQueue = [];
-          renderAppQueue();
-          setProgress(100, L('小程序批量安装完成', 'Apps installed'), 'ok');
-          setStatus('ok', I18N[lang].st_done);
-        } catch (e) {
-          handleSessionError(e);
-        } finally {
-          await closeSerial();
-          busy = false; abortReq = false; updateButtons();
-        }
-      }
-
-      async function runAppsDelete(slots) {
-        const targets = Array.from(new Set(slots))
-          .filter(s => s >= 0 && s < APP_SLOT_COUNT && appSlotsState[s])
-          .sort((a, b) => a - b);
-        if (busy || targets.length === 0) return;
-        busy = true; abortReq = false; updateButtons();
-        setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, rememberedPort
-          ? L('连接电台串口…', 'Connecting to the radio…')
-          : L('选择电台串口…', 'Choose the radio’s serial port…'));
-        let removed = 0;
-        try {
-          const io = await openSerial(true);
-          const { ts } = await k5Handshake(io);
-          for (let i = 0; i < targets.length; i++) {
-            if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
-            const slot = targets[i];
-            const name = appSlotsState[slot] ? appSlotsState[slot].name : `#${slot}`;
-            setProgress((i / targets.length) * 100, L(`正在卸载 ${name} (槽位 ${slot}, ${i + 1}/${targets.length})…`, `Removing ${name} (slot ${slot}, ${i + 1}/${targets.length})…`));
-            const ep = new Uint8Array(10);
-            const edv = new DataView(ep.buffer);
-            edv.setUint16(0, ID_AP_ERASE, true); edv.setUint16(2, 6, true);
-            ep[4] = slot; ep[5] = 1; edv.setUint32(6, ts, true);
-            const er = await sendAndWait(io, ep, 'k5', ID_AP_EREP, 5000);
-            if (er[1] !== 0) throw new Error(L(`槽位 ${slot} (${name}) 卸载失败: `, `Removing slot ${slot} (${name}) failed: `) + (APP_ERR[er[1]] || er[1]));
-            appSlotsState[slot] = null;
-            selectedAppSlots.delete(slot);
-            removed++;
-            log(L(`[App 槽 ${slot}] ${name} 已彻底卸载。`, `[App slot ${slot}] ${name} removed.`), 'ok');
-            setProgress(((i + 1) / targets.length) * 100, L(`已卸载 ${i + 1} / ${targets.length}`, `Removed ${i + 1} / ${targets.length}`));
-          }
-          setProgress(100, targets.length === 1
-            ? L(`槽位 ${targets[0]} 已卸载`, `Slot ${targets[0]} uninstalled`)
-            : L(`已批量卸载 ${removed} 个小程序`, `Removed ${removed} apps`), 'ok');
-          setStatus('ok', I18N[lang].st_done);
-          if (targets.length > 1) {
-            log(L(`批量卸载完成：共卸载 ${removed} 个小程序。`, `Batch removal done: ${removed} apps removed.`), 'ok');
-          }
+          log(msg, 'ok');
         } catch (e) {
           handleSessionError(e);
         } finally {
           await closeSerial();
           busy = false; abortReq = false;
-          renderAppsTable();
+          renderAppsTable(); renderOnline(); renderPics();
         }
       }
 
-      async function runAppBackup(slot) {
-        if (busy) return;
-        busy = true; abortReq = false; updateButtons();
-        setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, L('选择电台串口…', 'Choose the radio’s serial port…'));
-        try {
-          const io = await openSerial(true);
-          const { ts } = await k5Handshake(io);
-          const readRange = async (offset, total) => {
-            const out = new Uint8Array(total);
-            for (let off = 0; off < total; off += CHUNK_SIZE) {
-              const n = Math.min(CHUNK_SIZE, total - off);
-              const rp = new Uint8Array(16);
-              const rdv = new DataView(rp.buffer);
-              rdv.setUint16(0, ID_AP_READ, true); rdv.setUint16(2, 12, true);
-              rp[4] = slot; rp[5] = 0; rdv.setUint32(6, offset + off, true);
-              rdv.setUint16(10, n, true); rdv.setUint32(12, ts, true);
-              const rr = await sendAndWait(io, rp, 'k5', ID_AP_RREP, 3000);
-              if (rr[1] !== 0) throw new Error(L(`读取槽位 ${slot} 失败: `, `Reading slot ${slot} failed: `) + (APP_ERR[rr[1]] || rr[1]));
-              out.set(rr.subarray(8, 8 + n), off);
-            }
-            return out;
-          };
-          const hdr = await readRange(0, 64);
-          if (u32LE(hdr, 0) !== APP_MAGIC) throw new Error(L('该槽位无有效 FAP1 头', 'No valid FAP1 header in this slot'));
-          const name = cstr(hdr, 20, 16) || `slot${slot}`;
-          const codeSz = u32LE(hdr, 8), assetSz = u16LE(hdr, 60);
-          setProgress(30, L(`读取 ${name} 代码 (${codeSz} B)…`, `Reading ${name} code (${codeSz} B)…`));
-          const code = await readRange(APP_CODE_OFFSET, codeSz);
-          const assets = assetSz > 0 ? await readRange(APP_ASSET_OFFSET, assetSz) : new Uint8Array(0);
-          const blobBytes = new Uint8Array(64 + codeSz + assetSz);
-          blobBytes.set(hdr, 0); blobBytes.set(code, 64); blobBytes.set(assets, 64 + codeSz);
+      const runAppsScan = () => radioJob(async io => {
+        const { ts } = await poolHandshake(io);
+        await scanAllAppSlots(io, ts, 5, 95);
+        return L(`已装 ${appSlotsState.filter(a => a && !a.picture).length} 个小程序，已用 ${showPool()}`, `${appSlotsState.filter(a => a && !a.picture).length} apps installed, ${showPool()} used`);
+      });
 
-          const blob = new Blob([blobBytes], { type: 'application/octet-stream' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = `${name.replace(/[^A-Za-z0-9._-]/g, '_')}.app`;
-          a.click();
-          URL.revokeObjectURL(a.href);
-          setProgress(100, L(`已备份 ${a.download}`, `Backed up ${a.download}`), 'ok');
-          setStatus('ok', I18N[lang].st_done);
-          log(L(`已从槽位 ${slot} 备份小程序：${a.download} (${blobBytes.length} B)`, `Backed up the app in slot ${slot}: ${a.download} (${blobBytes.length} B)`), 'ok');
-        } catch (e) {
-          handleSessionError(e);
-        } finally {
-          await closeSerial();
-          busy = false; abortReq = false; updateButtons();
+      async function installAppList(io, ts, slots, list, progBase, progSpan) {
+        const sizes = list.map(a => a.code.length + a.assets.length + 2000), all = sizes.reduce((a, b) => a + b, 0);
+        let before = 0, ok = 0;
+        const failed = [];
+        for (let i = 0; i < list.length; i++) {
+          const app = list[i];
+          const label = `${app.name} ${app.version} (${i + 1}/${list.length})`;
+          const prog = f => setProgress(progBase + ((before + f * sizes[i]) / all) * progSpan, L(`安装 ${label}`, `Installing ${label}`));
+          prog(0);
+          try {
+            const r = await poolInstall(io, ts, slots, app, prog);
+            if (r.status === 0) {
+              ok++;
+              log(L(`${r.update ? '已更新' : '已安装'} ${app.name} ${app.version}（槽位 ${r.slot}，读回核对一致）`, `${r.update ? 'Updated' : 'Installed'} ${app.name} ${app.version} (slot ${r.slot}, read back and compared)`), 'ok');
+            } else {
+              failed.push(app.name);
+              log(L(`${app.name} 已写入，但电台固件不接受：${APP_ERR[r.status] || r.status}`, `${app.name} is written, but this firmware refuses it: ${APP_ERR[r.status] || r.status}`), 'warn');
+            }
+          } catch (e) {
+            if (abortReq || io.session.closed) throw e;
+            failed.push(app.name);
+            log(L(`${app.name} 没装上：${e.message}`, `${app.name} was not installed: ${e.message}`), 'err');
+          }
+          before += sizes[i];
+          appSlotsState = slots;
+          renderAppsTable();
         }
+        if (failed.length) throw new Error(L(`装好 ${ok} 个，${failed.length} 个没装上：${failed.join('、')}`, `${ok} installed, ${failed.length} not: ${failed.join(', ')}`));
+        return L(`已安装 ${ok} 个小程序，已用 ${showPool()}`, `${ok} apps installed, ${showPool()} used`);
+      }
+
+      async function runAppsBatchInstall() {
+        if (busy || appQueue.length === 0) return;
+        await radioJob(async io => {
+          const { ts } = await poolHandshake(io);
+          const slots = await scanAllAppSlots(io, ts, 2, 13);
+          const msg = await installAppList(io, ts, slots, appQueue, 15, 85);
+          appQueue = [];
+          return msg;
+        });
+        renderAppQueue();
+      }
+
+      async function runAppsDelete(slots) {
+        const want = slots.filter(s => appSlotsState[s]).map(s => [s, appSlotsState[s].name]);
+        if (busy || want.length === 0) return;
+        await radioJob(async io => {
+          const { ts } = await poolHandshake(io);
+          for (let i = 0; i < want.length; i++) {
+            const [slot, name] = want[i];
+            const r = await sendAndWait(io, apPacket(ID_AP_INFO, [slot, 0]), 'k5', ID_AP_IREP, 2000);
+            if (cstr(r.subarray(2, 66), 20, 16) !== name) throw new Error(L(`槽位 ${slot} 已经不是 ${name}，请重新读取列表`, `Slot ${slot} no longer holds ${name}; read the list again`));
+            await apErase(io, ts, slot, ERASE_REPLACE);
+            appSlotsState[slot] = null;
+            selectedAppSlots.delete(slot);
+            setProgress(((i + 1) / want.length) * 100, L(`已删除 ${name} (${i + 1}/${want.length})`, `Removed ${name} (${i + 1}/${want.length})`));
+          }
+          return L(`已删除 ${want.length} 个，已用 ${showPool()}`, `${want.length} removed, ${showPool()} used`);
+        });
+      }
+
+      function saveBlob(blob, name) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }
+
+      const runAppBackup = slot => radioJob(async io => {
+        const { ts } = await poolHandshake(io);
+        const h = await apRead(io, ts, slot, 0, 64);
+        if (!isPoolHeader(h)) throw new Error(L('这个槽位没有小程序', 'No app in this slot'));
+        const a = describeHeader(h, slot, null), total = a.codeSize + a.assetSize;
+        let done = 0;
+        const step = n => { done += n; setProgress((done / total) * 100, L(`读取 ${a.name}…`, `Reading ${a.name}…`)); };
+        const near = Math.min(a.assetSize, APP_ASSET_MAX);
+        const parts = [h, await apRead(io, ts, slot, APP_CODE_OFFSET, a.codeSize, step), await apRead(io, ts, slot, APP_ASSET_OFFSET, near, step),
+                       await apRead(io, ts, slot, (1 + sectorsOf(a.codeSize)) * PAGE_BYTES, a.assetSize - near, step)];
+        if (crc32_ieee(parts[1]) !== a.codeCrc) throw new Error(L(`${a.name} 的代码校验不对，电台里这份已损坏`, `${a.name}: code CRC mismatch, the copy on the radio is damaged`));
+        saveBlob(new Blob(parts, { type: 'application/octet-stream' }), `${(a.name || 'slot' + slot).replace(/[^A-Za-z0-9._-]/g, '_')}.app`);
+        return L(`已备份 ${a.name}（${64 + total} B）`, `Backed up ${a.name} (${64 + total} B)`);
+      });
+
+      // ---- which apps the radio had: ticks them in the release list ----
+      function namesIn(img, base) {             // img: bytes of the external flash from address base
+        const v2 = [], v1 = [];
+        for (let s = 0; s < APP_SLOT_COUNT; s++) {
+          const o = pageBase(s) - base;
+          if (o >= 0 && o + 64 <= img.length && isPoolHeader(img.subarray(o, o + 64)) && !(u16LE(img, o + 18) & APP_FLAG_PICTURE)) v2.push(cstr(img, o + 20, 16));
+        }
+        for (let s = 0; s < 64; s++) {          // the 64 fixed slots of firmware 1.2 to 1.3.x
+          const o = 0x200000 + s * 0x2000 - base;
+          if (o >= 0 && o + 64 <= img.length && u32LE(img, o) === APP_MAGIC && u16LE(img, o + 4) === 1) v1.push(cstr(img, o + 20, 16));
+        }
+        return { v2, v1 };
+      }
+      function tickApps(names) {
+        const want = new Set(names.map(n => RENAMED[n] || n)), missing = new Set(want);
+        onlinePicked.clear();
+        (manifest ? manifest.apps : []).forEach((a, i) => { if (want.has(a.name)) { onlinePicked.add(i); missing.delete(a.name); } });
+        if (missing.size) log(L(`发布清单里没有：${[...missing].join('、')}`, `Not in the release: ${[...missing].join(', ')}`), 'warn');
+        renderOnline();
+        return onlinePicked.size;
+      }
+      const runPickInstalled = () => radioJob(async io => {
+        if (!manifest) throw new Error(L('还没读到发布清单', 'The release list is not loaded yet'));
+        const { sessionId } = await k10Handshake(io);
+        const img = new Uint8Array(0x80000).fill(0xFF);
+        for (let o = 0; o < img.length; o += PAGE_BYTES) {
+          if (o >= APP_SLOT_COUNT * PAGE_BYTES && (o & 0x1000)) continue;     // no header of either kind there
+          checkAbort();
+          img.set(await k10ReadBlock(io, sessionId, 0x200000 + o, 64), o);
+          setProgress((o / img.length) * 100, L('读取电台上装过的小程序…', 'Reading which apps the radio has…'));
+        }
+        const { v2, v1 } = namesIn(img, 0x200000);
+        const names = v2.length ? v2 : v1;       // no 2.0 app yet: what 1.x left behind
+        const n = tickApps(names);
+        return v2.length ? L(`电台上有 ${v2.length} 个 2.0 小程序，已勾选 ${n} 个`, `${v2.length} apps of 2.0 on the radio, ${n} ticked`)
+          : L(`找到 1.x 的 ${v1.length} 个小程序，已勾选对应的 2.0 版 ${n} 个`, `${v1.length} apps of 1.x found, ${n} matching 2.0 apps ticked`);
+      }, { plain: true });
+
+      /* the apps and pictures of a 4 MB backup, to install again one by one */
+      function appsFromImage(img) {
+        const out = [], bad = [];
+        for (let s = 0; s < APP_SLOT_COUNT; s++) {
+          const o = pageBase(s);
+          if (o + PAGE_BYTES > img.length || !isPoolHeader(img.subarray(o, o + 64))) continue;
+          const header = img.slice(o, o + 64), pages = parseMap(img.subarray(o + APP_MAP_OFFSET, o + APP_MAP_OFFSET + 4 + 2 * APP_MAP_MAX));
+          const a = describeHeader(header, s, pages);
+          if (!pages || pages.length !== appSectors(a.codeSize, a.assetSize, a.flags) || pages.some(p => pageBase(p) + PAGE_BYTES > img.length)) { bad.push(a.name); continue; }
+          const span = (first, total) => {
+            const d = new Uint8Array(total);
+            for (let i = 0; i < total; i += PAGE_BYTES) d.set(img.subarray(pageBase(pages[first + i / PAGE_BYTES]), pageBase(pages[first + i / PAGE_BYTES]) + Math.min(PAGE_BYTES, total - i)), i);
+            return d;
+          };
+          const code = span(0, a.codeSize), near = Math.min(a.assetSize, APP_ASSET_MAX), assets = new Uint8Array(a.assetSize);
+          assets.set(img.subarray(o + APP_ASSET_OFFSET, o + APP_ASSET_OFFSET + near));
+          assets.set(span(sectorsOf(a.codeSize), a.assetSize - near), near);
+          if (!a.picture && crc32_ieee(code) !== a.codeCrc) { bad.push(a.name); continue; }
+          out.push({ ...a, header, code, assets });
+        }
+        return { apps: out, bad };
       }
 
       function clampByte(v) { return v < 0 ? 0 : (v > 255 ? 255 : Math.round(v)); }
@@ -2377,17 +2531,10 @@
           }
         }
         const crc = crc32_ieee(payload);
-        const header = new Uint8Array(SAT_PIC_HDR);
-        const hdv = new DataView(header.buffer);
-        hdv.setUint32(0, SAT_PIC_MAGIC, true);
-        hdv.setUint16(4, SAT_PIC_W, true);
-        hdv.setUint16(6, SAT_PIC_H, true);
-        hdv.setUint32(8, crc, true);
-        hdv.setUint32(12, SAT_PIC_PAYLOAD, true);
-        sstvEncoded = { header, payload, crc };
+        sstvEncoded = { payload, crc };
         els.sstvMetaCrc.textContent = hex32(crc);
         els.sstvPreviewWrap.classList.add('show');
-        updateButtons();
+        updateButtons(); renderPics();
       }
 
       function onSstvImageFile(file) {
@@ -2451,105 +2598,141 @@
         throw new Error(L(`写入 0x${addr.toString(16).toUpperCase()} 失败（请确认固件 >= 1.2.0）`, `Writing 0x${addr.toString(16).toUpperCase()} failed (requires firmware 1.2.0+)`));
       }
 
-      function parseSpicHeader(hdr) {
-        if (hdr.length < SAT_PIC_HDR) return null;
-        const magic = u32LE(hdr, 0), w = u16LE(hdr, 4), h = u16LE(hdr, 6), crc = u32LE(hdr, 8), len = u32LE(hdr, 12);
-        if (magic !== SAT_PIC_MAGIC || w !== SAT_PIC_W || h !== SAT_PIC_H || len !== SAT_PIC_PAYLOAD) return null;
-        return { w, h, crc, len };
+      // ---- SSTV pictures: containers in the app pool ----
+      function parsePicHeader(raw) {
+        if (u32LE(raw, 0) !== PIC_MAGIC) return null;
+        const lines = u16LE(raw, 4), got = u16LE(raw, 6);
+        if (!lines || lines > 2 * PIC_PAIRS || (lines & 1) || got > lines) return null;
+        return { lines, got, utc: u32LE(raw, 12), freq: u32LE(raw, 16), mode: cstr(raw, 20, 12), title: cstr(raw, 32, 32) };
       }
-
-      async function runSstvCheck() {
-        if (busy) return;
-        busy = true; abortReq = false; updateButtons();
-        setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
-        try {
-          const io = await openSerial(false);
-          const { sessionId, fwStr } = await k10Handshake(io);
-          log(L(`SSTV 图片检查：已连接 ${fwStr}`, `SSTV picture check: connected (${fwStr})`), 'ok');
-          setProgress(50, L('读取 0x300000 图片头…', 'Reading picture header at 0x300000…'));
-          const hdr = await k10ReadBlock(io, sessionId, SAT_PIC_BASE, SAT_PIC_HDR);
-          const info = parseSpicHeader(hdr);
-          if (info) {
-            els.sstvStatusBadge.className = 'badge ok';
-            els.sstvStatusBadge.textContent = `320×240 · CRC ${hex32(info.crc).slice(2)}`;
-            log(L(`电台已存有有效 SSTV 彩色图片：320×240, 115,200 B, CRC-32=${hex32(info.crc)}`, `Valid SSTV colour picture found on radio: 320×240, 115,200 B, CRC-32=${hex32(info.crc)}`), 'ok');
-          } else {
-            els.sstvStatusBadge.className = 'badge';
-            els.sstvStatusBadge.textContent = L('无图片（开机图）', 'Empty (boot logo)');
-            log(L('0x300000 处无有效 SPIC 图片头，SSTV 小程序将回退发射开机图。', 'No valid SPIC header at 0x300000; SSTV will fall back to the boot logo.'), 'info');
-          }
-          setProgress(100, L('检查完成', 'Check complete'), 'ok');
-          setStatus('ok', I18N[lang].st_done);
-        } catch (e) {
-          handleSessionError(e);
-        } finally {
-          await closeSerial();
-          busy = false; abortReq = false; updateButtons();
+      function renderPics() {
+        const box = $('picList');
+        if (!box) return;
+        box.textContent = '';
+        for (const b of picBoxes) {
+          const row = document.createElement('div'); row.className = 'pic-row';
+          const p = b.pic, text = document.createElement('div');
+          const nm = document.createElement('div'); nm.className = 'oa-name';
+          nm.textContent = b.name + ' ';
+          const tag = document.createElement('span'); tag.className = 'badge' + (b.receive ? ' info' : '');
+          tag.textContent = b.receive ? L('接收', 'receive') : L('发射', 'transmit');
+          nm.appendChild(tag);
+          const ds = document.createElement('div'); ds.className = 'oa-desc';
+          ds.textContent = !p ? L('空', 'empty') : [p.mode, p.title, p.got < p.lines ? L(`${p.got}/${p.lines} 行`, `${p.got}/${p.lines} lines`) : '',
+            p.freq ? `${(p.freq / 1e5).toFixed(4)} MHz` : '', p.utc ? new Date(p.utc * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : ''].filter(Boolean).join(' · ') || L('有图', 'picture');
+          text.append(nm, ds);
+          const acts = document.createElement('div'); acts.className = 'pic-acts';
+          const btn = (label, cls, on, fn) => {
+            const e = document.createElement('button'); e.type = 'button'; e.className = `btn btn-sm ${cls}`; e.textContent = label;
+            e.disabled = busy || !on || !('serial' in navigator); e.addEventListener('click', fn); acts.appendChild(e);
+          };
+          if (!b.receive) btn(L('写入当前图片', 'Write the picture'), 'btn-primary', !!sstvEncoded, () => runPicPut(b));
+          btn(L('下载 PNG', 'Download PNG'), 'btn-secondary', !!p, () => runPicGet(b));
+          btn(L('清空', 'Empty'), 'btn-secondary', !!p, () => runPicClear(b));
+          btn(L('删除图片位', 'Remove'), 'btn-danger', true, () => runPicRemove(b));
+          row.append(text, acts);
+          box.appendChild(row);
         }
+        els.sstvStatusBadge.textContent = picBoxes.length ? L(`${picBoxes.length} 个图片位`, `${picBoxes.length} pictures`) : '—';
       }
-
-      async function runSstvUpload() {
-        if (busy || !sstvEncoded) return;
-        busy = true; abortReq = false; updateButtons();
-        setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
-        try {
-          const io = await openSerial(false);
-          const { sessionId, fwStr } = await k10Handshake(io);
-          log(L(`开始上传 SSTV 彩色图片到 0x300000（固件：${fwStr}）…`, `Uploading SSTV colour picture to 0x300000 (firmware: ${fwStr})…`), 'info');
-          const { header, payload, crc } = sstvEncoded;
-          const t0 = performance.now();
-          for (let off = 0; off < payload.length; off += CHUNK_SIZE) {
-            if (abortReq) throw new Error(L('用户中止操作', 'Stopped by user'));
-            const chunk = payload.subarray(off, Math.min(off + CHUNK_SIZE, payload.length));
-            await k10WriteBlock(io, sessionId, SAT_PIC_BASE + SAT_PIC_HDR + off, chunk);
-            if ((off & 0x3FF) === 0 || off + chunk.length === payload.length) {
-              const done = off + chunk.length;
-              setProgress((done / payload.length) * 96, L(`写入图片数据 ${done.toLocaleString()} / ${payload.length.toLocaleString()} B`, `Writing image data ${done.toLocaleString()} / ${payload.length.toLocaleString()} B`));
-            }
-          }
-          setProgress(98, L('写入 SPIC 头并校验…', 'Writing SPIC header & verifying…'));
-          await k10WriteBlock(io, sessionId, SAT_PIC_BASE, header);
-          const verify = parseSpicHeader(await k10ReadBlock(io, sessionId, SAT_PIC_BASE, SAT_PIC_HDR));
-          if (!verify || verify.crc !== crc) throw new Error(L('回读 SPIC 头校验不匹配', 'Read-back SPIC header verification mismatch'));
-          const dt = ((performance.now() - t0) / 1000).toFixed(1);
-          els.sstvStatusBadge.className = 'badge ok';
-          els.sstvStatusBadge.textContent = `320×240 · CRC ${hex32(crc).slice(2)}`;
-          setProgress(100, L(`SSTV 图片上传完成 (${dt}s)`, `SSTV picture uploaded (${dt} s)`), 'ok');
-          setStatus('ok', I18N[lang].st_done);
-          log(L(`SSTV 彩色图片上传并校验完成 (115,216 B, ${dt}s, CRC-32=${hex32(crc)})！在 SSTV 小程序中按 MENU 即可发射彩色 SSTV。`, `SSTV colour picture uploaded and verified (115,216 B, ${dt} s, CRC-32=${hex32(crc)}). Press MENU in the SSTV app to transmit.`), 'ok');
-        } catch (e) {
-          handleSessionError(e);
-        } finally {
-          await closeSerial();
-          busy = false; abortReq = false; updateButtons();
-        }
+      async function readPicBoxes(io, ts) {
+        const out = [];
+        for (const a of appSlotsState) if (a && a.picture) out.push({ slot: a.slot, name: a.name, receive: a.receive, pic: parsePicHeader(await apRead(io, ts, a.slot, APP_CODE_OFFSET, 64)) });
+        picBoxes = out.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
       }
-
-      async function runSstvClear() {
-        if (busy) return;
-        if (!confirm(L('确认清除 0x300000 处的 SSTV 图片？（清除后 SSTV 小程序将回退发射开机图）', 'Clear the SSTV picture at 0x300000? (SSTV will fall back to the boot logo.)'))) return;
-        busy = true; abortReq = false; updateButtons();
-        setStatus('busy', I18N[lang].st_busy);
-        setProgress(0, L('选择电台串口（正常开机模式）…', 'Choose the radio’s serial port (radio switched on normally)…'));
-        try {
-          const io = await openSerial(false);
-          const { sessionId } = await k10Handshake(io);
-          setProgress(50, L('清除 0x300000 图片头…', 'Clearing header at 0x300000…'));
-          const blank = new Uint8Array(SAT_PIC_HDR).fill(0xFF);
-          await k10WriteBlock(io, sessionId, SAT_PIC_BASE, blank);
-          els.sstvStatusBadge.className = 'badge';
-          els.sstvStatusBadge.textContent = L('无图片（开机图）', 'Empty (boot logo)');
-          setProgress(100, L('电台 SSTV 图片已清除', 'SSTV picture cleared'), 'ok');
-          setStatus('ok', I18N[lang].st_done);
-          log(L('已清除 0x300000 图片头，SSTV 小程序将回退发射开机图。', 'Cleared SPIC header at 0x300000; SSTV will fall back to the boot logo.'), 'ok');
-        } catch (e) {
-          handleSessionError(e);
-        } finally {
-          await closeSerial();
-          busy = false; abortReq = false; updateButtons();
+      /* the container must still be the one listed */
+      async function picSession(io, b) {
+        const { ts } = await poolHandshake(io);
+        const h = await apRead(io, ts, b.slot, 0, 64);
+        if (!isPoolHeader(h) || !(u16LE(h, 18) & APP_FLAG_PICTURE) || cstr(h, 20, 16) !== b.name) throw new Error(L('电台上的图片位变了，请重新读取', 'The pictures on the radio changed; read them again'));
+        return ts;
+      }
+      const runPicScan = () => radioJob(async io => {
+        const { ts } = await poolHandshake(io);
+        await scanAllAppSlots(io, ts, 0, 90);
+        await readPicBoxes(io, ts);
+        return picBoxes.length ? L(`电台上有 ${picBoxes.length} 个图片位，已用 ${showPool()}`, `${picBoxes.length} pictures on the radio, ${showPool()} used`)
+          : L('电台上还没有图片位，请先新建', 'No picture places on the radio yet; add some first');
+      });
+      function picContainer(name, receive) {     // an app header with 31 pages; the pages come out of the erase empty
+        const header = new Uint8Array(64), dv = new DataView(header.buffer);
+        dv.setUint32(0, APP_MAGIC, true); dv.setUint16(4, APP_HDR_VERSION, true);
+        header[6] = APP_ABI_K10; header[7] = 5;
+        dv.setUint32(8, PIC_BYTES, true); dv.setUint16(16, receive ? 1 : 0, true);
+        dv.setUint16(18, APP_FLAG_PICTURE | 1, true);
+        putAscii(header, 20, name, 16); putAscii(header, 36, 'picture', 16);
+        return header;
+      }
+      const runPicAdd = receive => radioJob(async io => {
+        const { ts } = await poolHandshake(io);
+        const slots = await scanAllAppSlots(io, ts, 0, 80);
+        const kind = receive ? 'RX' : 'TX';
+        let n = 1;
+        while (slots.some(a => a && a.name === kind + n)) n++;
+        const name = kind + n, header = picContainer(name, receive), { slot, pages } = planPages(slots, name, sectorsOf(PIC_BYTES), true);
+        await apErase(io, ts, slot, ERASE_REPLACE);
+        await apWrite(io, ts, slot, APP_MAP_OFFSET, makeMap(pages));
+        await apErase(io, ts, slot, ERASE_PAGES);
+        await apWrite(io, ts, slot, 0, header);
+        slots[slot] = describeHeader(header, slot, pages);
+        await readPicBoxes(io, ts);
+        return L(`已新建 ${name}，已用 ${showPool()}`, `${name} added, ${showPool()} used`);
+      });
+      const runPicPut = b => radioJob(async io => {
+        const { payload } = sstvEncoded, title = $('picTitle').value.replace(/[^\x20-\x7E]/g, '').slice(0, 31);
+        const ts = await picSession(io, b);
+        await apErase(io, ts, b.slot, ERASE_PAGES); b.pic = null;
+        let done = 0;
+        const step = n => { done += n; setProgress((done / (2 * payload.length)) * 100, L(`写入 ${b.name}…`, `Writing ${b.name}…`)); };
+        await apWrite(io, ts, b.slot, APP_CODE_OFFSET + PIC_DATA, payload, step);
+        const back = await apRead(io, ts, b.slot, APP_CODE_OFFSET + PIC_DATA, payload.length, step);
+        if (!back.every((v, i) => v === payload[i])) throw new Error(L('读回来和写入的不同，请重写', 'It does not read back as written; write it again'));
+        const h = new Uint8Array(64), dv = new DataView(h.buffer);
+        dv.setUint32(0, PIC_MAGIC, true); dv.setUint16(4, SAT_PIC_H, true); dv.setUint16(6, SAT_PIC_H, true);
+        dv.setUint32(12, Math.floor(Date.now() / 1000), true);
+        putAscii(h, 32, title, 32);
+        await apWrite(io, ts, b.slot, APP_CODE_OFFSET, h);
+        b.pic = parsePicHeader(h);
+        return L(`图片已写入 ${b.name}，读回核对一致。在 SSTV 小程序里选它发射`, `Picture written to ${b.name} and compared. Pick it in the SSTV app to send it`);
+      });
+      function drawPicture(data, lines, got) {   // 4:2:0 line pairs to a 320 x 240 canvas
+        const w = SAT_PIC_W, src = document.createElement('canvas'); src.width = w; src.height = lines;
+        const im = src.getContext('2d').createImageData(w, lines);
+        for (let y = 0; y < lines; y++) for (let x = 0; x < w; x++) {
+          const p = (y >> 1) * PIC_PAIR, o = (y * w + x) * 4;
+          const Y = y < got ? data[p + (y & 1) * w + x] : 0, cb = y < got ? data[p + 640 + (x >> 1)] - 128 : 0, cr = y < got ? data[p + 800 + (x >> 1)] - 128 : 0;
+          im.data[o] = Y + 1.402 * cr; im.data[o + 1] = Y - 0.344136 * cb - 0.714136 * cr; im.data[o + 2] = Y + 1.772 * cb; im.data[o + 3] = 255;
         }
+        src.getContext('2d').putImageData(im, 0, 0);
+        if (lines === SAT_PIC_H) return src;
+        const out = document.createElement('canvas'); out.width = w; out.height = SAT_PIC_H;
+        out.getContext('2d').drawImage(src, 0, 0, w, SAT_PIC_H);
+        return out;
+      }
+      const runPicGet = b => radioJob(async io => {
+        const ts = await picSession(io, b);
+        const p = parsePicHeader(await apRead(io, ts, b.slot, APP_CODE_OFFSET, 64));
+        if (!p) throw new Error(L(`${b.name} 里没有图片`, `${b.name} is empty`));
+        const total = (p.lines / 2) * PIC_PAIR;
+        let done = 0;
+        const data = await apRead(io, ts, b.slot, APP_CODE_OFFSET + PIC_DATA, total, n => { done += n; setProgress((done / total) * 100, L(`读取 ${b.name}…`, `Reading ${b.name}…`)); });
+        const blob = await new Promise(ok => drawPicture(data, p.lines, p.got).toBlob(ok, 'image/png'));
+        const when = p.utc ? '_' + new Date(p.utc * 1000).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_') : '';
+        saveBlob(blob, `k10_sstv_${b.name}${when}.png`);
+        return L(`${b.name} 已下载`, `${b.name} downloaded`);
+      });
+      function runPicClear(b) {
+        if (!confirm(L(`清空 ${b.name}？里面的图片会删掉，图片位保留。`, `Empty ${b.name}? The picture is deleted, its place stays.`))) return;
+        return radioJob(async io => { const ts = await picSession(io, b); await apErase(io, ts, b.slot, ERASE_PAGES); b.pic = null; return L(`${b.name} 已清空`, `${b.name} emptied`); });
+      }
+      function runPicRemove(b) {
+        if (!confirm(L(`删除 ${b.name}？里面的图片会一起删掉，空出 128 KB。`, `Remove ${b.name}? Its picture is deleted too, 128 KB are freed.`))) return;
+        return radioJob(async io => {
+          const ts = await picSession(io, b);
+          await apErase(io, ts, b.slot, ERASE_REPLACE);
+          appSlotsState[b.slot] = null; picBoxes = picBoxes.filter(x => x !== b);
+          return L(`${b.name} 已删除`, `${b.name} removed`);
+        });
       }
 
       async function runCalRead() {
@@ -2905,12 +3088,13 @@
 
       function buildFullRestorePlan(fileLen, region, includeCal, includeDevInfo) {
         const ranges = {
-          all: [[0, fileLen]],
+          /* not the app pool (its pages are installed again one app at a time) nor the radio's own copy
+           * of its firmware (slot 0) and its start state, which belong to the firmware now running */
+          all: [[0x000000, 0x030000], [0x050000, 0x100000], [0x102000, 0x200000], [0x300000, 0x331000]],
           stock: [[0x000000, 0x020000], [0x021000, 0x030000], [0x050000, 0x0B0000]],
-          multiboot: [[0x030000, 0x050000], [0x102000, 0x182000]],
-          apps: [[0x200000, 0x280000]],
-          sstv: [[0x300000, 0x320000]]
-        }[region] || [[0, fileLen]];
+          multiboot: [[0x102000, 0x182000]],
+          blocks: [[0x320000, 0x331000]]
+        }[region];
         const set = new Set();
         for (const [s, e] of ranges) {
           const hi = Math.min(e, fileLen);
@@ -2928,10 +3112,27 @@
         return { sectors, calSelected, devInfoSelected: set.has(DEVINFO_BASE) };
       }
 
+      function runAppsFromBackup(dryRun) {
+        const { v1 } = namesIn(fullRestoreBytes, 0), { apps, bad } = appsFromImage(fullRestoreBytes);
+        if (bad.length) log(L(`备份里这些已损坏，跳过：${bad.join('、')}`, `Damaged in the backup, skipped: ${bad.join(', ')}`), 'warn');
+        if (!apps.length) {
+          if (!v1.length) return log(L('这份备份里没有小程序', 'No apps in this backup'), 'warn');
+          const n = tickApps(v1);
+          return log(L(`这是 1.x 的备份，里面的 ${v1.length} 个小程序 2.0 不能用。已在“小程序”页勾选对应的 2.0 版 ${n} 个，请到那里安装`, `This is a backup of firmware 1.x; its ${v1.length} apps do not run on 2.0. ${n} matching 2.0 apps are ticked in the Apps tab: install them there`), 'warn');
+        }
+        log(L(`备份里有：${apps.map(a => a.name).join('、')}`, `In the backup: ${apps.map(a => a.name).join(', ')}`), 'info');
+        if (dryRun || !confirm(L(`把备份里的 ${apps.length} 个小程序和图片装回电台？同名的会被替换，其他的保留。小程序自己的设置不在内。`, `Install the ${apps.length} apps and pictures of this backup? Those of the same name are replaced, others stay. The apps' own settings are not included.`))) return;
+        return radioJob(async io => {
+          const { ts } = await poolHandshake(io);
+          return installAppList(io, ts, await scanAllAppSlots(io, ts, 2, 13), apps, 15, 85);
+        });
+      }
+
       async function runFullRestore(dryRun) {
         if (busy || !fullRestoreBytes) return;
         if (!dryRun && !$('chkFullConfirm').checked) return;
         const region = $('selFullRegion').value;
+        if (region === 'apps') return runAppsFromBackup(dryRun);
         const includeCal = $('chkFullIncludeCal').checked;
         const includeDevInfo = $('chkFullIncludeDevInfo').checked;
         const plan = buildFullRestorePlan(fullRestoreBytes.length, region, includeCal, includeDevInfo);
@@ -3075,7 +3276,7 @@
             if (plan.devInfoSelected) {
               throw new Error(L('原厂固件禁止通过 0x02C5 写入出厂设备信息区 (0x1FF000–0x1FFFFF)。如需恢复该区域，请先刷入自定义固件。', 'Stock firmware blocks writing factory device info (0x1FF000–0x1FFFFF) via 0x02C5. Flash custom firmware first to restore it.'));
             }
-            const allowed = plan.sectors.filter(a => a < DEVINFO_BASE || (customFw && a >= 0x300000));     // 0x02C5 of firmware 1.2.0+
+            const allowed = plan.sectors.filter(a => a < DEVINFO_BASE || (customFw && a >= 0x300000 && a < 0x331000));     // 0x02C5 of firmware 1.2.0+
             const blockedCnt = plan.sectors.length - allowed.length;
             if (blockedCnt > 0) {
               log(L(`原厂协议 0x02C5 仅允许写入 < 0x1FF000，已自动跳过 ${blockedCnt} 个高地址扇区（大范围恢复建议刷入自定义固件或使用 restore_ext_flash.py）。`, `Stock 0x02C5 only allows writes < 0x1FF000; skipped ${blockedCnt} higher sectors (use custom FW or restore_ext_flash.py for full 4 MB).`), 'warn');
@@ -3269,6 +3470,7 @@
         if (!manifest) {
           const txt = manifestErr ? tr('on_failed') : tr('on_loading');
           fwBadge.textContent = appsBadge.textContent = txt;
+          if (manifestErr) { $('btnOnlineFw').textContent = tr('on_none'); $('advFlash').open = true; }      // a file of one's own still works
           fwBadge.className = appsBadge.className = 'badge' + (manifestErr ? ' warn' : '');
           $('btnOnlineFw').disabled = $('btnOnlineApps').disabled = true;
           list.textContent = '';
@@ -3313,7 +3515,7 @@
           const r = await fetch(MANIFEST_URL, { cache: 'no-cache' });
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const m = await r.json();
-          if (m.schema !== 1 || !m.firmware || !Array.isArray(m.apps)) throw new Error('unknown manifest format');
+          if (m.schema !== 2 || !m.firmware || !Array.isArray(m.apps)) throw new Error('unknown manifest format');
           manifest = m;
           manifestBase = new URL('.', new URL(MANIFEST_URL, location.href));
           onlinePicked.clear();
@@ -3378,10 +3580,11 @@
             }
           }
           if (list.length === 0) throw new Error(L('没有可安装的在线小程序', 'No online apps available to install'));
-          const { ts } = await k5Handshake(io);
-          const slots = await scanAllAppSlots(io, 18, 12);
-          await installAppList(io, ts, slots, list, 30, 70);
-          setProgress(100, L(`已安装 ${list.length} 个小程序`, `Installed ${list.length} apps`), 'ok');
+          const { ts } = await poolHandshake(io);
+          const slots = await scanAllAppSlots(io, ts, 18, 12);
+          const msg = await installAppList(io, ts, slots, list, 30, 70);
+          setProgress(100, msg, 'ok');
+          log(msg, 'ok');
           setStatus('ok', I18N[lang].st_done);
         } catch (e) {
           handleSessionError(e);
@@ -3529,9 +3732,10 @@
       els.btnSstvAbort.addEventListener('click', doAbort);
       $('btnCalAbort').addEventListener('click', doAbort);
       $('btnFullAbort').addEventListener('click', doAbort);
-      els.btnSstvCheck.addEventListener('click', runSstvCheck);
-      els.btnSstvUpload.addEventListener('click', runSstvUpload);
-      els.btnSstvClear.addEventListener('click', runSstvClear);
+      els.btnSstvCheck.addEventListener('click', runPicScan);
+      $('btnPicAddTx').addEventListener('click', () => runPicAdd(false));
+      $('btnPicAddRx').addEventListener('click', () => runPicAdd(true));
+      $('btnPickInstalled').addEventListener('click', runPickInstalled);
 
       els.btnPickAssets.addEventListener('click', () => els.assetsFileInput.click());
       els.assetsFileInput.addEventListener('change', e => e.target.files[0] && onStandaloneAssets(e.target.files[0]));
@@ -3547,7 +3751,7 @@
         selectedAppSlots.clear();
         if (els.chkAppsAll.checked) {
           for (let s = 0; s < APP_SLOT_COUNT; s++) {
-            if (appSlotsState[s]) selectedAppSlots.add(s);
+            if (appSlotsState[s] && !appSlotsState[s].picture) selectedAppSlots.add(s);
           }
         }
         renderAppsTable();
@@ -3565,10 +3769,10 @@ ${names}`))) {
       els.btnAppsDelAll.addEventListener('click', () => {
         const slots = [];
         for (let s = 0; s < APP_SLOT_COUNT; s++) {
-          if (appSlotsState[s]) slots.push(s);
+          if (appSlotsState[s] && !appSlotsState[s].picture) slots.push(s);
         }
         if (slots.length === 0) return;
-        if (confirm(L(`确认全部清空电台上已安装的 ${slots.length} 个小程序（含所有本地配置）？`, `Remove ALL ${slots.length} installed apps from the radio (including all their settings)?`))) {
+        if (confirm(L(`删除电台上全部 ${slots.length} 个小程序（连同它们的设置）？图片不受影响。`, `Remove ALL ${slots.length} installed apps from the radio (including all their settings)?`))) {
           runAppsDelete(slots);
         }
       });
@@ -3603,6 +3807,17 @@ ${names}`))) {
       updateButtons();
       fetchFlashCount();
       log(L('UV-K10 Pro Flasher 已就绪。', 'UV-K10 Pro Flasher ready.'), 'info');
+
+      // ---- the version chosen on top: the other page, on the same tab ----
+      const otherPage = '1.x.html';
+      const curTab = () => (document.querySelector('.tab.active') || {dataset: {tab: 'flash'}}).dataset.tab;
+      document.querySelectorAll('#genBar a, #genWrong a').forEach(a => a.addEventListener('click', e => {
+        e.preventDefault();
+        if (busy || a.hasAttribute('aria-current')) return;
+        location.href = (a.closest('#genWrong') ? otherPage : a.getAttribute('href')) + '#' + curTab();
+      }));
+      function offerOther(show) { $('genWrong').style.display = show ? '' : 'none'; }
+      { const t = document.querySelector(`.tab[data-tab="${location.hash.slice(1).replace(/[^a-z]/g, '')}"]`); if (t) t.click(); }
     })();
   </script>
 </body>
