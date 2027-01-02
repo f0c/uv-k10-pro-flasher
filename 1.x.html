@@ -1630,7 +1630,9 @@
       }
 
       async function sendAndWait(io, payload, mode, wantId, timeoutMs = 4000) {
-        await io.writer.write(makePacket(payload, mode));
+        /* firmware before 2.0.2 waits for more after a command of 64, 128, 192... bytes: one byte it skips */
+        const out = makePacket(payload, mode);
+        await io.writer.write(out.length % 64 ? out : new Uint8Array([...out, 0]));
         const deadline = performance.now() + timeoutMs;
         while (performance.now() < deadline) {
           const p = await nextPacket(io.frameBuf, io.session, deadline);

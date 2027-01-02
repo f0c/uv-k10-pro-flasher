@@ -25,6 +25,8 @@ def frame(body, plain):
     return b"\xab\xcd" + struct.pack("<H", len(body)) + w + b"\xdc\xba"
 
 def answer(raw):
+    # firmware before 2.0.2: a command that fills its last USB packet waits for the next one
+    if len(raw) % 64 == 0: log.append("a command of %d bytes: no answer" % len(raw)); return b""
     n = struct.unpack_from("<H", raw, 2)[0]; b = raw[4:4 + n]; plain = struct.unpack_from("<H", b)[0] in (0x02BC, 0x02C3, 0x02C5)
     if not plain: b = ia.xor(b)
     i, ln = struct.unpack_from("<HH", b); d = b[4:4 + ln]
