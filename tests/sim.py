@@ -19,6 +19,8 @@ flash, sim, ia, L = ns["flash"], ns["Radio"](""), ns["ia"], ns["L"]
 v2, log, drop = [True], [], [None]
 FIXED = (0x300000, 0x331000)                        # 0x02C5 of firmware 2.0
 
+fwver = [b"v2.0.2"]                                 # what the running slot says
+
 def frame(body, plain):
     if not plain and len(body) & 1: body += b"\0"
     w = body + struct.pack("<H", ia.crc16(body)); w = w if plain else ia.xor(w)
@@ -44,6 +46,8 @@ def answer(raw):
         a, k = struct.unpack_from("<IH", d)
         if not (a + k <= 0x1FF000 or FIXED[0] <= a and a + k <= FIXED[1]): return b""
         ctypes.memmove(ctypes.addressof(flash) + a, d[12:12 + k], k); return rep(0x02C6, d[:4])
+    if i == 0x072A: return rep(0x072B, bytes([d[0], 0, 0, 0]))
+    if i == 0x0720: return rep(0x0721, bytes([d[0], 0]) + struct.pack("<IHHII16s16s16x", 0x31424D46, 1, 1, 120000, 0, b"K10", fwver[0]))
     if i in (0x0738, 0x073A, 0x073C):                # raw flash, 1.x only here: the page uses 0x02C5 instead when it is not there
         log.append(i); return b""
     if not v2[0] and PART == "3" and (0x0730 <= i <= 0x0737 or i == 0x0760): return slot_1x(i, d, rep)
@@ -109,6 +113,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if p == "/pool": return self.send(json.dumps(check_pool()).encode(), "application/json")
             if p == "/log": r = json.dumps(log).encode(); log.clear(); return self.send(r)
             if p == "/v2": v2[0] = b == b"1"; return self.send(b"")
+            if p == "/fw": fwver[0] = b; return self.send(b"")
             if p == "/drop": drop[0] = int(b) if b else None; return self.send(b"")
             if p == "/load": ctypes.memmove(flash, open(OLD, "rb").read() if b == b"old" else b, 0x400000); return self.send(b"")
             if p == "/done": failed[0] = int(b); self.send(b""); result.set(); return

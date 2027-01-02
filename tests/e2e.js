@@ -55,6 +55,23 @@
     await give('appFileInput', new File([sat], 'Sat.app')); msg = await press('btnAppsInstall');
     await check(/1/.test(msg) && (await pool()).Sat[0] === p.Sat[0], `file: ${msg}`);
 
+    // ---- language packs
+    const packs = m.languages || [];
+    await check(packs.length > 0 && document.querySelectorAll('#langList [data-lang]').length === packs.length && !/undefined|NaN|lang_/.test($('langCard').textContent), `languages: ${$('langList').textContent.trim()}`);
+    const lp = packs[0], lf = await bytes('/site/' + lp.file), at = 0x1A6000, btn = () => document.querySelector(`[data-lang="${lp.tag}"]`);
+    await post('/fw', 'v2.0.1'); const b0 = await bytes('/flash.bin'); msg = await press(btn());
+    let fl = await bytes('/flash.bin'); await check(/2\.0\.2/.test($('console').textContent) && fl.every((v, i) => v === b0[i]), 'firmware 2.0.1: refused, nothing written');
+    await post('/fw', 'v2.0.2'); msg = await press(btn()); fl = await bytes('/flash.bin');
+    await check(lf.every((v, i) => v === fl[at + i]) && fl.every((v, i) => v === b0[i] || (i >= at && i < at + lf.length)), `installed: ${msg} ${console_()}`);
+    msg = await press('btnLangCheck'); await check(msg.includes(lp.name) && msg.includes(String(lp.version)), `on the radio: ${msg}`);
+    await post('/drop', '300'); msg = await press(btn()); await post('/drop', ''); fl = await bytes('/flash.bin');
+    await check(fl.slice(at, at + 32).every(v => v === 255), 'broken off: no header, the radio shows English');
+    const wrong = lf.slice(); wrong[5000] ^= 1; await give('langFileInput', new File([wrong], 'x.k10lang')); await idle();
+    await check((await bytes('/flash.bin')).slice(at, at + 32).every(v => v === 255), 'a damaged file is not written');
+    await give('langFileInput', new File([lf], 'x.k10lang')); msg = await idle(); fl = await bytes('/flash.bin'); await check(lf.every((v, i) => v === fl[at + i]), `a file of one's own: ${msg}`);
+    msg = await press('btnLangRemove'); fl = await bytes('/flash.bin'); await check(fl.slice(at, at + 32).every(v => v === 255) && /English|英文/.test(msg), `removed: ${msg}`);
+    msg = await press('btnLangCheck'); await check(/No language|没有/.test(msg), `then: ${msg}`);
+
     } else {
     await post('/load', 'old'); const sat = await bytes('/site/' + m.apps.find(a => a.name === 'Sat').file);
     await press('btnPickNone');

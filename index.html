@@ -570,6 +570,20 @@
           </table>
         </div>
       </div>
+      <div class="card" id="langCard">
+        <div class="card-head">
+          <div class="card-title" data-i18n="lang_title">菜单语言</div>
+          <button id="btnLangAbort" class="btn btn-danger btn-sm" type="button" disabled data-i18n="btn_abort">中止</button>
+        </div>
+        <p class="hint" data-i18n="lang_hint"></p>
+        <div id="langList" class="online-apps"></div>
+        <div class="actions">
+          <button id="btnLangCheck" class="btn btn-secondary" type="button" disabled data-i18n="btn_lang_check">查看电台上的</button>
+          <button id="btnLangRemove" class="btn btn-secondary" type="button" disabled data-i18n="btn_lang_remove">删除，改回英文</button>
+          <button id="btnLangFile" class="btn btn-secondary" type="button" disabled data-i18n="btn_lang_file">安装自己的 .k10lang</button>
+          <input id="langFileInput" type="file" accept=".k10lang,application/octet-stream" style="display:none" />
+        </div>
+      </div>
     </section>
 
     <!-- TAB 4: SSTV PICTURES (containers in the app pool) -->
@@ -920,6 +934,9 @@
           lbl_app_queue: '待安装队列', btn_apps_install: '批量安装 / 更新队列', btn_clear_queue: '清空队列', btn_switch_port: '切换串口', btn_apps_del_sel: '卸载选中', btn_apps_del_all: '全部清空',
           th_name: '名称', th_ver: '版本', th_size: '占用空间', th_shortcut: '快捷键 / 标志', th_actions: '操作',
           apps_empty_hint: '点“读取电台”查看已装的小程序',
+          lang_title: '菜单语言', btn_lang_check: '查看电台上的', btn_lang_remove: '删除，改回英文', btn_lang_file: '安装自己的 .k10lang',
+          lang_hint: '<strong>电台正常开机、连上 USB，退出小程序。</strong>需要 2.0.2 或更新的固件。语言包翻译菜单、提示和小程序名，一次装一种，约 2 分钟；更新固件后不用重装，装到一半断开只会显示英文。',
+          lang_none: '还没有发布的语言包', lang_install: '安装', lang_draft: '未校对', lang_ver: '第 {v} 版 · {kb} KB',
           sstv_title: 'SSTV 图片', btn_sstv_check: '读取电台',
           sstv_hint: '<strong>电台正常开机、连上 USB。</strong>需要 2.0 固件和 <code>SSTV</code> 小程序。一个图片位存一张图，占 128 KB：“发射”位由这里写入，在 SSTV 小程序里选着发；“接收”位由电台存收到的图，满了先覆盖最旧的。图片只在你的电脑上转换，不上传。',
           sstv_drop_main: '点击选择或拖拽图片 (JPG / PNG / WebP / BMP)',
@@ -1012,6 +1029,9 @@
           lbl_app_queue: 'Install Queue', btn_apps_install: 'Batch Install / Update', btn_clear_queue: 'Clear Queue', btn_switch_port: 'Change Port', btn_apps_del_sel: 'Remove selected', btn_apps_del_all: 'Remove all',
           th_name: 'Name', th_ver: 'Version', th_size: 'Space', th_shortcut: 'Shortcut / Flags', th_actions: 'Actions',
           apps_empty_hint: 'Click “Read the radio” to list its apps',
+          lang_title: 'Menu language', btn_lang_check: 'What is on the radio', btn_lang_remove: 'Remove, back to English', btn_lang_file: 'Install my own .k10lang',
+          lang_hint: '<strong>Radio switched on normally, connected by USB, no app open.</strong> Needs firmware 2.0.2 or newer. A language pack translates the menus, messages and app names; one at a time, about 2 minutes. It stays when you update the firmware, and after an interrupted installation the radio just shows English.',
+          lang_none: 'No language pack published yet', lang_install: 'Install', lang_draft: 'not reviewed', lang_ver: 'version {v} · {kb} KB',
           sstv_title: 'SSTV pictures', btn_sstv_check: 'Read the radio',
           sstv_hint: '<strong>Radio switched on normally, on USB.</strong> Needs firmware 2.0 and the <code>SSTV</code> app. Each place holds one picture and takes 128 KB: you write the “transmit” ones here and pick one in the SSTV app; the radio saves what it receives in the “receive” ones, the oldest first. Pictures are converted on your computer, nothing is uploaded.',
           sstv_drop_main: 'Click or drag an image (JPG / PNG / WebP / BMP)',
@@ -1526,6 +1546,7 @@
           }
         }
         els.btnAppsScan.disabled = !ok || busy;
+        renderLangs();
         els.btnAppsAbort.disabled = !busy;
         { const b = $('btnStockData'); if (b) b.disabled = !ok || busy; }
         ['btnStockEn', 'btnStockZh'].forEach(id => { const b = $(id); if (b) b.disabled = !ok || busy || !(stockFiles && stockFiles[id]); });
@@ -3450,6 +3471,73 @@
         renderAppQueue();
       }
 
+      // ---- language packs (LANGUAGE-PACKS.md of the firmware): one file at 0x1A6000, its header written last ----
+      const LANG_BASE = 0x1A6000, LANG_SIZE = 0x3E000, LANG_HEAD = 32;
+      function parseLang(b) {                    // null: not one, or damaged
+        if (b.length < LANG_HEAD || cstr(b, 0, 4) !== 'K10L' || b[4] !== 1) return null;
+        const n = u32LE(b, 8);
+        if (n <= LANG_HEAD || n > LANG_SIZE) return null;
+        return { tag: cstr(b, 16, 12), version: u16LE(b, 6), length: n, whole: b.length >= n && crc32_ieee(b.subarray(16, n)) === u32LE(b, 12) };
+      }
+      const langName = tag => ((manifest && manifest.languages || []).find(p => p.tag === tag) || { name: tag }).name;
+      /* the handshakes are scrambled frames, reading and writing the flash plain ones */
+      async function langPlain(io) { io.frameBuf.encrypted = false; return (await k10Handshake(io)).sessionId; }
+      async function langSession(io) {
+        const { ts } = await poolHandshake(io);
+        /* which firmware runs, and its version: the packs came with 2.0.2. No answer: go on */
+        let old = '';
+        try {
+          const run = await sendAndWait(io, new Uint8Array([0x2A, 0x07, 6, 0, 0, 0, ...u32Bytes(ts)]), 'k5', 0x072B, 1500);
+          const info = await mbReadSlotInfo(io, run[2]), v = /^v?(\d+)\.(\d+)\.(\d+)/.exec(info && info.hdr ? cstr(info.hdr, 32, 16) : '');
+          if (v && (+v[1] * 1e4 + +v[2] * 100 + +v[3]) < 20002) old = v[0];
+        } catch (_) {}
+        if (old) throw new Error(L(`电台现在是 ${old}，要 2.0.2 或更新的固件才能用语言包：没有写入`, `The radio runs ${old}; language packs need firmware 2.0.2 or newer: nothing written`));
+        return langPlain(io);
+      }
+      const langGone = new Uint8Array(LANG_HEAD).fill(0xFF);
+      function runLangInstall(get) {
+        return radioJob(async io => {
+          const data = await get(), p = parseLang(data);
+          if (!p || !p.whole || p.length !== data.length) throw new Error(L('这不是语言包，或者文件已损坏', 'Not a language pack, or a damaged one'));
+          const ses = await langSession(io);
+          await k10WriteBlock(io, ses, LANG_BASE, langGone);           // English from here on
+          const body = data.subarray(LANG_HEAD);
+          await k10WriteRange(io, ses, LANG_BASE + LANG_HEAD, body, (n, all) => setProgress(n * 62 / all, L(`写入 ${langName(p.tag)}…`, `Writing ${langName(p.tag)}…`)));
+          for (let off = 0; off < body.length; off += 2048) {
+            const part = body.subarray(off, off + 2048), back = await k10ReadRange(io, ses, LANG_BASE + LANG_HEAD + off, part.length);
+            if (!part.every((v, k) => v === back[k])) throw new Error(L('读回来和写入的不同，电台仍显示英文，请重试', 'What the radio has is not what was sent; it stays in English. Please try again'));
+            setProgress(62 + (off + part.length) * 37 / body.length, L('读回核对…', 'Reading back…'));
+          }
+          await k10WriteBlock(io, ses, LANG_BASE, data.subarray(0, LANG_HEAD));
+          return L(`已装好 ${langName(p.tag)}，并核对过。电台菜单马上就是这种语言；如果还是英文，请确认固件是 2.0.2 或更新`, `${langName(p.tag)} installed and compared. The menus change at once; if they stay in English, check that the firmware is 2.0.2 or newer`);
+        });
+      }
+      const runLangCheck = () => radioJob(async io => {
+        await poolHandshake(io);
+        const ses = await langPlain(io), p = parseLang(await k10ReadRange(io, ses, LANG_BASE, LANG_HEAD));
+        return p ? L(`电台上有语言包：${langName(p.tag)}，第 ${p.version} 版`, `Language pack on the radio: ${langName(p.tag)}, version ${p.version}`) : L('电台上没有语言包，显示英文', 'No language pack on the radio: English');
+      });
+      const runLangRemove = () => radioJob(async io => {
+        await poolHandshake(io);
+        await k10WriteBlock(io, await langPlain(io), LANG_BASE, langGone);
+        return L('已删除，电台显示英文', 'Removed, the radio is back to English');
+      });
+      function renderLangs() {
+        const list = manifest && manifest.languages || [], ok = 'serial' in navigator && !busy;
+        $('langList').innerHTML = '';
+        if (manifest && !list.length) $('langList').textContent = tr('lang_none');
+        for (const p of list) {
+          const row = document.createElement('div'), text = document.createElement('div'), sub = document.createElement('div'), b = document.createElement('button');
+          row.className = 'info-row'; row.style.cssText = 'align-items:center;justify-content:space-between;padding:6px 0;';
+          text.textContent = lang === 'zh' || p.name === p.english ? p.name : `${p.name} · ${p.english}`;
+          sub.className = 'hint'; sub.style.margin = '0'; sub.textContent = tr('lang_ver', { v: p.version, kb: Math.ceil(p.size / 1024) }) + (p.reviewed ? '' : ' · ' + tr('lang_draft')); text.appendChild(sub);
+          b.type = 'button'; b.className = 'btn btn-primary btn-sm'; b.dataset.lang = p.tag; b.textContent = tr('lang_install'); b.disabled = !ok;
+          b.addEventListener('click', () => runLangInstall(async () => { setProgress(0, L('下载并校验…', 'Downloading and checking…')); return new Uint8Array(await (await fetchVerified(p)).arrayBuffer()); }));
+          row.append(text, b); $('langList').appendChild(row);
+        }
+        $('btnLangCheck').disabled = $('btnLangRemove').disabled = $('btnLangFile').disabled = !ok; $('btnLangAbort').disabled = !busy;
+      }
+
       // ---- latest release from the firmware repository (GitHub Pages, same host: no CORS) ----
       const tr = (k, vars = {}) => (I18N[lang][k] || k).replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '');
 
@@ -3471,6 +3559,7 @@
           a.name.localeCompare(b.name));
       }
       function renderOnline() {
+        renderLangs();
         const fwBadge = $('onlineFwBadge'), appsBadge = $('onlineAppsBadge'), list = $('onlineAppsList');
         if (!fwBadge) return;
         if (!manifest) {
@@ -3700,6 +3789,11 @@
       $('btnPickRec').addEventListener('click', () => {
         onlinePicked.clear(); (manifest?.apps || []).forEach((a, i) => a.recommended && onlinePicked.add(i)); renderOnline();
       });
+      $('btnLangCheck').addEventListener('click', runLangCheck);
+      $('btnLangRemove').addEventListener('click', runLangRemove);
+      $('btnLangAbort').addEventListener('click', () => { abortReq = true; });
+      $('btnLangFile').addEventListener('click', () => $('langFileInput').click());
+      $('langFileInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) runLangInstall(async () => new Uint8Array(await f.arrayBuffer())); });
       $('btnPickAll').addEventListener('click', () => { (manifest?.apps || []).forEach((_, i) => onlinePicked.add(i)); renderOnline(); });
       $('btnPickNone').addEventListener('click', () => { onlinePicked.clear(); renderOnline(); });
       applyLang();
